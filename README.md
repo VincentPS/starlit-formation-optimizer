@@ -4,7 +4,7 @@ Unofficial, free sideloader and mod for [Starlit Archive: Idle Collector](https:
 
 It does two things:
 
-- **It sideloads the mod.** The launcher makes its own copy of the game from your Steam install, adds the mod to that copy and starts it. Your Steam files are left alone, and you still press Play in Steam as usual.
+- **It sideloads the mod.** The launcher starts the game with the mod added, from a small copy of its program files. Art and music are read from your Steam install. Your Steam files are not changed, and you still press Play in Steam as usual.
 - **It adds tools to the game.** A formation optimizer, a Pinboard Builder, live DPS checks and an opponent search.
 
 **[Download for Windows x64](https://github.com/VincentPS/starlit-formation-optimizer/releases/download/v1.0.0/FormationOptimizer-Windows-x64.zip)** | [Release notes](https://github.com/VincentPS/starlit-formation-optimizer/releases/tag/v1.0.0) | [Full guide](docs/INSTALL.txt)
@@ -18,7 +18,7 @@ The images with numbers are screenshots from the game. In the launcher and resul
 
 ### Starting the game
 
-Press Play in Steam and the launcher backs up your save, prepares the modded copy and starts it. The first start after an update takes longer, because the game has to be copied again.
+Press Play in Steam and the launcher backs up your save, prepares the mod and starts the game. After a game update it prepares the mod again.
 
 <img src="docs/images/launch.png" width="590" alt="Launcher window checking the cached game files before starting Starlit Archive">
 
@@ -83,7 +83,7 @@ When you quit, the launcher backs up your save again if it changed and removes o
 ## Before you start
 
 - You need Windows x64, .NET Framework 4.8 and the game installed through Steam. Version 1.0.0 was checked against game version **1.1.3**.
-- Keep about **8 GB** free on the drive with `%LOCALAPPDATA%`, and twice that during a game update. [Here's why it needs a copy](docs/ARCHITECTURE.md).
+- Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may warn you. You can [check the download or build it yourself](docs/BUILD.md).
 

@@ -10,7 +10,7 @@ DIST = ROOT / "dist"
 RESOURCES = """
 optimizer-ui.mjs optimizer.mjs live-ui.mjs live-dps.mjs optimizer.css
 achievements.mjs goals.mjs goal-ui.mjs goals.css encounter.mjs encounter.css
-pin-builder.mjs pin-plan.mjs pin-builder.css
+pin-builder.mjs pin-plan.mjs pin-builder.css sideload.js
 """.split()
 
 

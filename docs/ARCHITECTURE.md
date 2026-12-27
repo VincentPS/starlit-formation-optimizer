@@ -1,19 +1,26 @@
-# Why the launcher uses a local copy
+# How the launcher loads the mod
 
-Steam starts the launcher with the game's command. The launcher checks the local profile, prepares the mod and starts the game's executable in a separate directory. Steam keeps control of the original installation and updates it normally. Removing the launch option restores the normal startup path.
+Steam starts the launcher with the game's command. The launcher checks the local profile, prepares the mod and starts the game from a small separate folder. Steam's files are never changed, and Steam keeps updating them normally. Removing the launch option restores the normal startup path.
 
 ## What gets copied
 
-Starlit Archive packages its Electron application in `resources/app.asar`. The builds tested here do not expose a public extension point for the Formation Board. The board and simulator also use local module imports and relative paths to assets.
+Starlit Archive is an Electron application. Its code, art and music are in one archive, `resources/app.asar`. The game has no official way to load mods, so the mod has to change a few of its scripts.
 
-The launcher reads the installed archive and checks the integration points before building. It copies selected runtime files, locales and unpacked resources. It expands the archive into a private `resources/app` tree, verifies source entries against their archive hashes and applies the integration changes there. Patches affect the renderer, simulation measurements and pinboard controls. The launcher leaves Steam's original files in place.
+The local copy holds only:
 
-This design costs disk space and time on the first launch. It avoids write access to Steam's game folder and avoids links that could direct changes back into the installation. A smaller asset-sharing design would require more testing across Steam updates, drive boundaries and cleanup. The public download contains no game files.
+- The Electron program files and locales, about 330 MB
+- Five patched scripts: the Formation Board, runtime, pinboard, simulator and equipment combat
+- The mod's own files, and `sideload.js`
+
+`sideload.js` starts the game's own `main.js` straight from Steam's archive. When the game asks for one of the patched or added files, it gets the local version. Everything else, including all art and music, is read from Steam's archive.
+
+Before anything is copied, the launcher checks the hashes of the scripts it patches and looks for every place it needs to change. If one is missing, it starts the original game instead. The public download contains no game files.
 
 ## Reuse and removal
 
 - The cache lives at `%LOCALAPPDATA%\StarlitFormationOptimizer`. Its identifier depends on the archive header, mod resources, game location and file timestamps. A launcher-only update can reuse the existing cache.
-- New copies require enough available space for expanded entries, the runtime, locales and 512 MiB of headroom. The previous copy can still occupy space while the replacement is being prepared.
+- A new copy needs about 350 MB plus 64 MB of headroom. The previous copy stays until the new one is ready.
+- The copy depends on the Steam install. If the game is moved or updated, the launcher makes a new one.
 - The launcher compares a stored list of file names with the local inventory. This detects missing or added files. It does not authenticate every cached file's contents. Keep your cache private and never install someone else's cache.
 - Cleanup runs after successful preparation and after a clean modded exit. It skips the current copy, unrecognized folders, changed file lists and linked entries. It can leave incomplete folders in place.
 - The game reads and writes the usual profile. Saves, Steam Cloud and in-game changes persist independently of cache cleanup. Automatic backups run before launch and after exit for known profile locations. Keep your own copy.

@@ -76,7 +76,7 @@ partial class Launcher {
    string[] mods={"optimizer-ui.mjs","optimizer.mjs","optimizer.css","achievements.mjs","live-ui.mjs","live-dps.mjs","goals.mjs","goal-ui.mjs","goals.css","encounter.mjs","encounter.css","pin-builder.mjs","pin-plan.mjs","pin-builder.css"};
    string version=Digest(header),sourceId=Stamp(source)+Stamp(archive)+dir;
    // Launcher UI changes alone do not require a new copy. Bump schema if Patch changes.
-   string rendererId="renderer-2:"+Digest(Resource("telemetry.json"))+Digest(Resource("integration.json"))+string.Concat(mods.Select(n=>Digest(Resource(n))));
+   string rendererId="renderer-3:"+Digest(Resource("sideload.js"))+Digest(Resource("telemetry.json"))+Digest(Resource("integration.json"))+string.Concat(mods.Select(n=>Digest(Resource(n))));
    string tag=Digest(Utf.GetBytes(version+rendererId+sourceId)).Substring(0,20);
    string target=Path.Combine(local,tag);
    string launch=Path.Combine(target,Game);
@@ -118,48 +118,44 @@ partial class Launcher {
     "v8_context_snapshot.bin","vk_swiftshader_icd.json","vk_swiftshader.dll","vulkan-1.dll"};
    string[] binaries=runtimeFiles.Select(n=>Path.Combine(dir,n)).Where(File.Exists).ToArray();
    string[] locales=Directory.GetFiles(Path.Combine(dir,"locales"),"*.pak");
-   long totalBytes=entries.Values.Sum(v=>Convert.ToInt64(v["size"]));
-   long required=totalBytes+binaries.Concat(locales).Sum(f=>new FileInfo(f).Length)+512L*1024*1024;
+   long totalBytes=binaries.Concat(locales).Sum(f=>new FileInfo(f).Length);
+   long required=totalBytes+64L*1024*1024;
    long free=new DriveInfo(Path.GetPathRoot(local)).AvailableFreeSpace;
-   Require(free>=required,string.Format("Need {0:N1} GiB free on the cache drive, including a safety margin. Available: {1:N1} GiB. Close the game and use Clear game copies if needed.",required/1073741824d,free/1073741824d));
+   Require(free>=required,string.Format("Need {0:N0} MB free on the cache drive. Available: {1:N0} MB. Close the game and use Clear game copies if needed.",required/1048576d,free/1048576d));
    string stage=target;
    string app=Path.Combine(stage,"resources","app");
-   Report(1,"Preparing a local game copy","First launch after an update may take longer.");
+   Report(1,"Preparing a local game copy","Art and music stay in your Steam folder.");
    Directory.CreateDirectory(app);
-   foreach(string file in binaries)File.Copy(file,Path.Combine(stage,Path.GetFileName(file)));
    Directory.CreateDirectory(Path.Combine(stage,"locales"));
-   foreach(string file in locales)File.Copy(file,Path.Combine(stage,"locales",Path.GetFileName(file)));
+   var copies=binaries.ToDictionary(f=>f,f=>Path.Combine(stage,Path.GetFileName(f)));
+   foreach(string file in locales)copies.Add(file,Path.Combine(stage,"locales",Path.GetFileName(file)));
    long copied=0;
    int count=0;
-   var progressClock=Stopwatch.StartNew();
-   foreach(var pair in entries.OrderBy(k=>k.Value.ContainsKey("offset")?Convert.ToInt64(k.Value["offset"]):0)){
-    var v=pair.Value;
-    string key=pair.Key;
-    byte[] bytes;
-    bool prechecked=checkedFiles.TryGetValue(key,out bytes);
-    if(!prechecked){
-    if(v.ContainsKey("unpacked")&&(bool)v["unpacked"])bytes=File.ReadAllBytes(Path.Combine(archive+".unpacked",key));
-    else{
-     stream.Position=offset+Convert.ToInt64(v["offset"]);
-     bytes=br.ReadBytes(Convert.ToInt32(v["size"]));
-    }
-    Require(Digest(bytes)==(string)((D)v["integrity"])["hash"],"Incomplete Steam file: "+key);
-    }
-    string output=Path.Combine(app,key);
-    Directory.CreateDirectory(Path.GetDirectoryName(output));
-    File.WriteAllBytes(output,bytes);
-    count++;copied+=Convert.ToInt64(v["size"]);
-    if(progressClock.ElapsedMilliseconds>=80||count==entries.Count){
-     Report(1,"Preparing game files",Num(count)+" / "+Num(entries.Count)+" files    ·    "+Num(copied/1048576)+" / "+Num(totalBytes/1048576)+" MiB",copied,totalBytes);
-     progressClock.Restart();
-    }
+   foreach(var pair in copies){
+    File.Copy(pair.Key,pair.Value);
+    count++;copied+=new FileInfo(pair.Key).Length;
+    Report(1,"Preparing game files",Num(count)+" / "+Num(copies.Count)+" files    ·    "+Num(copied/1048576)+" / "+Num(totalBytes/1048576)+" MB",copied,totalBytes);
    }
    Report(1,"Loading Formation Optimizer","Verifying the new game copy…");
    foreach(string mod in mods){
     string output=Path.Combine(app,"src/renderer/ui",mod);
-    Require(!File.Exists(output),"Game has its own "+mod);
+    Require(!entries.ContainsKey("src/renderer/ui/"+mod),"Game has its own "+mod);
+    Directory.CreateDirectory(Path.GetDirectoryName(output));
     File.WriteAllBytes(output,Resource(mod));
    }
+   // sideload.js starts the game from Steam's archive and serves these files in place of the originals.
+   var patched=checkedFiles.Keys.Where(k=>k.StartsWith("src/renderer/")).ToArray();
+   foreach(string key in patched){
+    string output=Path.Combine(app,key);
+    Directory.CreateDirectory(Path.GetDirectoryName(output));
+    File.WriteAllBytes(output,checkedFiles[key]);
+   }
+   var package=Json.Deserialize<D>(Utf.GetString(checkedFiles["package.json"]));
+   package["main"]="sideload.js";
+   File.WriteAllText(Path.Combine(app,"package.json"),Json.Serialize(package));
+   File.WriteAllText(Path.Combine(app,"sideload.json"),Json.Serialize(new D{
+    {"archive",archive},{"files",patched.Concat(mods.Select(n=>"src/renderer/ui/"+n)).ToArray()}}));
+   File.WriteAllBytes(Path.Combine(app,"sideload.js"),Resource("sideload.js"));
    File.WriteAllText(Path.Combine(stage,"inventory.txt"),Inventory(stage));
    File.WriteAllText(Path.Combine(stage,"ready.txt"),tag);
 

@@ -36,13 +36,13 @@ The build produces `dist/FormationOptimizer-Windows-x64.zip` and `dist/SHA256SUM
 
 ## Optional game-dependent check
 
-After a normal launch, close the game. Find the active cache ID in the launcher log. Replace YOUR_CACHE_ID in the following command:
+Run this with the path to your own installation:
 
 ```powershell
-node tests/test-pins.mjs "$env:LOCALAPPDATA\StarlitFormationOptimizer\YOUR_CACHE_ID\resources\app"
+node tests/test-pins.mjs "C:\Program Files (x86)\Steam\steamapps\common\Idle Kawaiipedia\resources\app.asar"
 ```
 
-This exercises the actual pinboard rules using test items. Never commit the prepared directory, player data or original assets. The README screenshots are the only images that show the game. The optional TestLoading.cs renderer produces local preview images, which are excluded from distribution.
+This unpacks the game's JavaScript to a temporary folder, removes it afterwards and exercises the actual pinboard rules using test items. Never commit the prepared directory, player data or original assets. The README screenshots are the only images that show the game. The optional TestLoading.cs renderer produces local preview images, which are excluded from distribution.
 
 ## Release checks
 

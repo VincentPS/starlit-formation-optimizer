@@ -9,7 +9,7 @@ partial class Launcher {
   Report(0,"Checking save backups","Keeping the latest ten snapshots per profile");
   Require(current.Fraction<0,"Missing indeterminate state");
   Sample("save");
-  Report(1,"Preparing game files","12,760 / 21,020 files    ·    4,712 / 7,864 MiB",4712,7864);
+  Report(1,"Preparing game files","46 / 77 files    ·    198 / 331 MB",198,331);
   Require(current.Fraction>.59&&current.Fraction<.6,"Wrong byte progress");
   Sample("prepare");
   Report(1,"Checking cached game files","Reusing your existing installation copy…");Sample("cached");

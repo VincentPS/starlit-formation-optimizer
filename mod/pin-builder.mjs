@@ -72,17 +72,17 @@ function characterPicker(parent,units,name,faces,selected){
  let value=units[selected]?selected:"";
  const roster=Object.keys(units).sort((a,b)=>name(a).localeCompare(name(b)));
  const field=node(parent,"div","pb-field","Character");
- const trigger=btn(field,"",open,"pb-pick");
+ const trigger=btn(field,"",open,"sa-pin-pick");
  trigger.setAttribute("aria-haspopup","dialog");
  trigger.setAttribute("aria-expanded","false");
- const menu=node(field,"div","pb-menu");
+ const menu=node(field,"div","sa-pin-menu");
  menu.popover="auto";
  menu.setAttribute("role","dialog");
  menu.setAttribute("aria-label","Choose character");
  const input=node(menu,"input");
  input.type="search";input.placeholder="Search characters";
  input.setAttribute("aria-label",input.placeholder);
- const list=node(menu,"div","pb-roster");
+ const list=node(menu,"div","sa-pin-roster");
  function label(el,id){
    const face=node(el,"span","sa-face",id?"":"✦");
    face.setAttribute("aria-hidden","true");
@@ -94,7 +94,7 @@ function characterPicker(parent,units,name,faces,selected){
  function paint(){
    trigger.replaceChildren();
    label(trigger,value);
-   node(trigger,"span","pb-arrow","▾");
+   node(trigger,"span","sa-pin-arrow","▾");
    trigger.setAttribute("aria-label","Character: "+(value?name(value):"Auto, highest DPS"));
  }
  function hide(){menu.hidePopover();trigger.focus()}
@@ -103,7 +103,7 @@ function characterPicker(parent,units,name,faces,selected){
    const q=input.value.trim().toLowerCase();
    for(const id of ["",...roster]){
      if(!(id?name(id):"Auto highest DPS").toLowerCase().includes(q))continue;
-     const item=btn(list,"",()=>{value=id;paint();hide()},"pb-option");
+     const item=btn(list,"",()=>{value=id;paint();hide()},"sa-pin-option");
      item.setAttribute("aria-pressed",String(id===value));
      label(item,id);
    }

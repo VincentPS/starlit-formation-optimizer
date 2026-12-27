@@ -1,7 +1,24 @@
 import assert from "node:assert/strict";
-import {pathToFileURL} from "node:url";
-import {resolve} from "node:path";
-const load=k=>import(pathToFileURL(resolve(process.argv[2],"src/renderer",k)));
+import {pathToFileURL,fileURLToPath} from "node:url";
+import {dirname,join} from "node:path";
+import {copyFileSync,mkdirSync,mkdtempSync,openSync,readSync,rmSync,writeFileSync} from "node:fs";
+import {tmpdir} from "node:os";
+// Pass the installed app.asar. Only the game's JavaScript is unpacked, to a temporary folder.
+const archive=openSync(process.argv[2],"r"),root=mkdtempSync(join(tmpdir(),"pin-test-"));
+process.on("exit",()=>rmSync(root,{recursive:true,force:true}));
+function read(position,size){const b=Buffer.alloc(size);assert.equal(readSync(archive,b,0,size,position),size);return b}
+const sizes=read(0,16),start=8+sizes.readUInt32LE(4);
+function unpack(tree,folder){
+ mkdirSync(folder,{recursive:true});
+ for(const [name,item] of Object.entries(tree.files)){
+  if(item.files)unpack(item,join(folder,name));
+  else if(name.endsWith(".js")&&!item.unpacked)writeFileSync(join(folder,name),read(start+Number(item.offset),item.size));
+ }
+}
+unpack(JSON.parse(read(16,sizes.readInt32LE(12))).files.src.files.renderer,join(root,"src/renderer"));
+writeFileSync(join(root,"package.json"),'{"type":"module"}');
+copyFileSync(join(dirname(fileURLToPath(import.meta.url)),"../mod/pin-plan.mjs"),join(root,"src/renderer/ui/pin-plan.mjs"));
+const load=k=>import(pathToFileURL(join(root,"src/renderer",k)));
 const {normalizePinboardState,placePin,pinUnitBonuses,boardPins,kindCapacity}=await load("systems/pinboard.js");
 const {allocate,validPlan,inventoryKey,layoutKey}=await load("ui/pin-plan.mjs");
 const input=normalizePinboardState({boards:["attack","critRate","critMult","speed","ability","all"],

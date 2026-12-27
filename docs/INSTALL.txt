@@ -8,8 +8,8 @@ INSTALL OR UPDATE
 2. Open FormationOptimizer.exe and click Copy launch option. In Steam, open
    Starlit Archive > Properties > General > Launch Options. Preserve any old
    options separately and paste the copied line. Leave Safe Mode off.
-3. Start with Steam Play. First launch after an update prepares a local game
-   copy. Allow about 8 GB per version, with room for two during an update.
+3. Start with Steam Play. First launch after an update prepares a small local
+   copy of about 350 MB. Art and music are read from your Steam folder.
 4. Open the regular Formation Board (raid formations are excluded). Select a focus and a mode, then Deep Optimize. Preview changes the draft. Use this formation saves to the actual
    Steam profile. DPS estimates are simulations. Validate live is optional.
 
@@ -39,7 +39,7 @@ disconnected display fall back to the primary monitor.
 The gold star marks the active phase. Mint checks mark completed steps.
 Minimize sends the loader to the taskbar without interrupting launch.
 The portrait comes from your installed game. A star is used if unavailable. The percentage
-tracks the current operation, using archive bytes during preparation and
+tracks the current operation, using copied bytes during preparation and
 individual files during cleanup. A moving bar indicates work with no fixed
 total. The window closes when the game window is detected or after a short
 handoff timeout. You can minimize it without stopping launch.
