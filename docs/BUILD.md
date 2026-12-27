@@ -42,7 +42,7 @@ After a normal launch, close the game. Find the active cache ID in the launcher 
 node tests/test-pins.mjs "$env:LOCALAPPDATA\StarlitFormationOptimizer\YOUR_CACHE_ID\resources\app"
 ```
 
-This exercises the actual pinboard rules using test items. Never commit the prepared directory, screenshots, player data or original assets. The optional TestLoading.cs renderer produces local preview images, which are excluded from distribution.
+This exercises the actual pinboard rules using test items. Never commit the prepared directory, player data or original assets. The README screenshots are the only images that show the game. The optional TestLoading.cs renderer produces local preview images, which are excluded from distribution.
 
 ## Release checks
 

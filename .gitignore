@@ -20,6 +20,7 @@
 !/docs/images/*.png
 *.jpg
 *.webp
+!/docs/images/*.webp
 *.ogg
 *.wav
 *.log

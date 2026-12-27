@@ -14,7 +14,7 @@ It does two things:
 
 ## What it looks like
 
-The portraits are replaced by a star in these images, because this repository contains no game artwork. On your PC, the launcher shows Kanade and the optimizer shows the character you picked.
+The images with numbers are screenshots from the game. In the launcher and results windows a star replaces the portrait. On your PC, the launcher shows Kanade and the optimizer shows the character you picked.
 
 ### Starting the game
 
@@ -24,7 +24,18 @@ Press Play in Steam and the launcher backs up your save, prepares the modded cop
 
 ### Formation optimizer
 
-Pick a character and a goal, then click Deep Optimize on the Formation Board. You get your current formation next to the suggested one. Nothing is saved until you click **Use this formation**.
+Open **Formation** in the game. The mod adds the bar with the character, goal, runs and Deep Optimize.
+
+<img src="docs/images/board.webp" alt="Formation Board with six numbered highlights: From current, character, goal, runs, Deep Optimize and Use this formation">
+
+1. Click **From current** to start with the formation you use now.
+2. Pick the character you want to boost.
+3. Pick a goal.
+4. Choose the number of runs. More runs take longer.
+5. Click **Deep Optimize**. When it's done, compare the results and click **Preview formation**.
+6. Click **Use this formation** to save it. Until then, nothing in your save changes.
+
+After step 5 you see your current formation next to the suggested one:
 
 <img src="docs/images/compare.png" width="560" alt="Results window comparing the estimated DPS of the current and suggested formation">
 
@@ -42,13 +53,26 @@ DPS numbers are estimates from the game's own simulator, and it won't always fin
 
 ### Pinboard Builder
 
-Open **Pinboard > Builder** to have your pins and stickers placed for you. Choose one board or all of them, fill only the empty slots or rebuild everything, and aim for team DPS, one character or a balance. It tests up to three layouts and shows what changes before you apply one. You can undo the last build in the same session.
+The Builder places your pins and stickers for you.
 
-<img src="docs/images/pinboard.png" width="560" alt="Pinboard Builder with options for boards, placement, goal and character, filled with sample numbers">
+<img src="docs/images/pinboard.webp" alt="Pinboard Builder with four numbered highlights: the Builder button, boards and placement, goal and character, and Preview build">
+
+1. Open **Pinboard** and click **Builder** in the top right.
+2. Choose one board or all of them, and whether to fill only the empty slots or rebuild everything.
+3. Choose team DPS, focus DPS or a balance, and the character to focus on.
+4. Click **Preview build**. It tests up to three layouts and shows what changes.
+
+Click **Apply build** if you like the result. **Undo build** takes back the last build in the same session.
 
 ### Opponent search
 
-Pick up to three opponents next to Skip and click Search. It keeps skipping until one of them shows up. **Repeat** continues searching after each battle. You miss the rewards of the battles you skip.
+Looking for certain characters to fight? The search skips battles until one of them shows up. You miss the rewards of the battles it skips.
+
+<img src="docs/images/search.webp" width="700" alt="Combat screen with three numbered highlights: the opponent picker, Search and Repeat">
+
+1. Pick up to three opponents.
+2. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
+3. Turn on **Repeat** to search again after each battle.
 
 ### Closing the game
 
