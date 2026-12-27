@@ -9,7 +9,7 @@ It does two things:
 - **It sideloads the mod.** The launcher starts the game with the mod added, from a small copy of its program files. Art and music are read from your Steam install. Your Steam files are not changed, and you still press Play in Steam as usual.
 - **It adds tools to the game.** A formation optimizer, a Pinboard Builder, live DPS checks and an opponent search.
 
-**[Download for Windows x64](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest/download/FormationOptimizer-Windows-x64.zip)** | [How to install](#install) | [How to use](#how-to-use) | [Release notes](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) | [Full guide](docs/INSTALL.txt)
+**[Download for Windows x64](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest/download/FormationOptimizer-Windows-x64.zip)** | [How to install](#install) | [How to use](#how-to-use) | [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3864383992) | [Release notes](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) | [Full guide](docs/INSTALL.txt)
 
 > [!IMPORTANT]
 > **Back up your save first.** The mod plays on your real Steam profile. The game's developer doesn't support mods, and a game update can break this one. Report mod problems [here](https://github.com/VincentPS/starlit-formation-optimizer/issues), not to the developer.
