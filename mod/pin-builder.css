@@ -29,3 +29,22 @@ dialog.sa-pin .sa-note{margin:12px}
 dialog.sa-pin .pb-map{position:relative;margin:8px auto 16px;width:min(90%,430px);aspect-ratio:1.6;border:1px solid var(--accent);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 18%,#151735),#13132b)}
 dialog.sa-pin .pb-map img{position:absolute;width:12%;aspect-ratio:1;transform:translate(-50%,-50%);object-fit:contain}
 dialog.sa-pin .pb-map img.pb-map-sticker{width:14%}
+
+dialog.sa-pin .pb-field{align-content:start}
+dialog.sa-pin button:is(.pb-pick,.pb-option){display:flex;align-items:center;gap:10px;width:100%;text-align:left;font-size:14px}
+dialog.sa-pin button.pb-pick{background:#171c3a;border-color:#8189bc;border-radius:4px;padding:3px 10px 3px 4px;min-height:42px}
+dialog.sa-pin :is(.pb-pick,.pb-option) .sa-face{width:54px}
+dialog.sa-pin :is(.pb-pick,.pb-option) strong{font-size:1em}
+dialog.sa-pin .pb-arrow{margin-left:auto;color:#ffdf92}
+dialog.sa-pin .pb-menu{
+  position:fixed;inset:auto;margin:0;box-sizing:border-box;padding:9px;overflow:hidden;color:#f7f6ff;
+  background:linear-gradient(135deg,#252653,#131633 70%);border:1px solid #a9a7df;border-radius:9px;box-shadow:0 12px 50px #05031caa
+}
+dialog.sa-pin .pb-menu:popover-open{display:flex;flex-direction:column;gap:6px}
+dialog.sa-pin .pb-menu input{box-sizing:border-box;width:100%;flex:none;padding:10px;font:inherit;color:#f7f6ff;background:#101334;border:1px solid #7575ad;border-radius:5px}
+dialog.sa-pin .pb-menu input::placeholder{color:#afb6d3}
+dialog.sa-pin .pb-roster{overflow:auto;overscroll-behavior:contain;scrollbar-color:#717bad #191934}
+dialog.sa-pin button.pb-option{border:1px solid transparent;background:none;box-shadow:none;padding:4px 8px 4px 4px}
+dialog.sa-pin button.pb-option:is(:hover,[aria-pressed=true]){background:#383d71;border-color:#898dc8}
+dialog.sa-pin .pb-option[aria-pressed=true]::after{content:"✓";margin-left:auto;color:#ffdf92}
+dialog.sa-pin .pb-menu :focus-visible{outline-offset:-2px}

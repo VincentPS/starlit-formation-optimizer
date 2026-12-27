@@ -1,6 +1,7 @@
 import {buildPins,layoutKey,inventoryKey,counts,validPlan} from "./pin-plan.mjs";
 import {boardPins,kindCapacity,pinUnitBonuses,PIN_STATS} from "../systems/pinboard.js";
 import {pinImageUrl,stickerImageUrl} from "./pin-art.js";
+import {createFaceThumbs} from "./face-thumbs.js";
 const css=document.createElement("link");
 css.rel="stylesheet";css.href=new URL("pin-builder.css",import.meta.url).href;document.head.append(css);
 const fmt=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
@@ -66,7 +67,78 @@ function preview(root,r,original,units,name){
    }
  }
 }
+// Same picker as the Formation Optimizer: a portrait button that opens a searchable list.
+function characterPicker(parent,units,name,faces,selected){
+ let value=units[selected]?selected:"";
+ const roster=Object.keys(units).sort((a,b)=>name(a).localeCompare(name(b)));
+ const field=node(parent,"div","pb-field","Character");
+ const trigger=btn(field,"",open,"pb-pick");
+ trigger.setAttribute("aria-haspopup","dialog");
+ trigger.setAttribute("aria-expanded","false");
+ const menu=node(field,"div","pb-menu");
+ menu.popover="auto";
+ menu.setAttribute("role","dialog");
+ menu.setAttribute("aria-label","Choose character");
+ const input=node(menu,"input");
+ input.type="search";input.placeholder="Search characters";
+ input.setAttribute("aria-label",input.placeholder);
+ const list=node(menu,"div","pb-roster");
+ function label(el,id){
+   const face=node(el,"span","sa-face",id?"":"✦");
+   face.setAttribute("aria-hidden","true");
+   if(id)faces.dress(face,id);
+   const copy=node(el,"span","sa-label");
+   node(copy,"small","",id?"Focus · Lv "+units[id].constellation:"Focus");
+   node(copy,"strong","",id?name(id):"Auto · highest DPS");
+ }
+ function paint(){
+   trigger.replaceChildren();
+   label(trigger,value);
+   node(trigger,"span","pb-arrow","▾");
+   trigger.setAttribute("aria-label","Character: "+(value?name(value):"Auto, highest DPS"));
+ }
+ function hide(){menu.hidePopover();trigger.focus()}
+ function filter(){
+   list.replaceChildren();
+   const q=input.value.trim().toLowerCase();
+   for(const id of ["",...roster]){
+     if(!(id?name(id):"Auto highest DPS").toLowerCase().includes(q))continue;
+     const item=btn(list,"",()=>{value=id;paint();hide()},"pb-option");
+     item.setAttribute("aria-pressed",String(id===value));
+     label(item,id);
+   }
+   if(!list.children.length)node(list,"p","","No matching characters");
+ }
+ function open(){
+   if(menu.matches(":popover-open"))return menu.hidePopover();
+   const rect=trigger.getBoundingClientRect(),below=innerHeight-rect.bottom-16,above=rect.top-16;
+   const up=below<260&&above>below;
+   menu.style.width=rect.width+"px";
+   menu.style.left=rect.left+"px";
+   menu.style.top=up?"auto":rect.bottom+5+"px";
+   menu.style.bottom=up?innerHeight-rect.top+5+"px":"auto";
+   menu.style.maxHeight=Math.min(460,Math.max(110,up?above:below))+"px";
+   input.value="";filter();menu.showPopover();input.focus();
+   list.querySelector('[aria-pressed="true"]')?.scrollIntoView({block:"nearest"});
+ }
+ input.oninput=filter;
+ menu.ontoggle=()=>trigger.setAttribute("aria-expanded",String(menu.matches(":popover-open")));
+ field.onkeydown=e=>{
+   if(!menu.matches(":popover-open"))return;
+   e.stopPropagation();
+   if(e.key==="Escape"){e.preventDefault();hide()}
+   if(e.key==="Enter"&&e.target===input){e.preventDefault();list.querySelector("button")?.click()}
+   if(["ArrowDown","ArrowUp"].includes(e.key)){
+     e.preventDefault();
+     const rows=[input,...list.querySelectorAll("button")],i=rows.indexOf(e.target);
+     rows[(i+(e.key==="ArrowDown"?1:-1)+rows.length)%rows.length].focus();
+   }
+ };
+ paint();
+ return {get value(){return value}};
+}
 export function mountPinBuilder(host){
+ const faces=createFaceThumbs({cardOf:id=>({url:host.unit(id)?.fileUrl||""})});
  let undo=null,dialog=null;
  const entry=btn(host.parent,"✦ Builder",open,"pb-btn sa-pin-start");
  function open(){
@@ -104,9 +176,8 @@ export function mountPinBuilder(host){
      const scope=select(fields,"Boards",[["allBoards","All unlocked boards"],...original.boards.map(k=>[k,(names[k]||host.boardName(k))+(k===current?" · current":"")])]);
      const strategy=select(fields,"Placement",[["rebuild","Rebuild selected boards"],["fill","Fill empty slots only"]]);
      const goal=select(fields,"Goal",["Team DPS","Focus DPS","Balanced"].map(x=>[x,x]));
-     const carry=select(fields,"Character",[["","Auto · highest DPS"],...Object.keys(units).sort((a,b)=>name(a).localeCompare(name(b))).map(id=>[id,name(id)+" · Lv "+units[id].constellation])]);
      const preferred=host.selected()||localStorage.getItem("optimizerFocus");
-     if(units[preferred])carry.value=preferred;
+     const carry=characterPicker(fields,units,name,faces,preferred);
      const hint=node(body,"p","sa-note");
      strategy.onchange=()=>hint.textContent=strategy.value==="fill"?"Keep every placed item where it is. Use spare pins and stickers only.":"Reassign pins and stickers on the selected boards. Other boards stay unchanged.";
      strategy.onchange();
