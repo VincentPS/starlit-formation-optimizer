@@ -9,12 +9,35 @@ It does two things:
 - **It sideloads the mod.** The launcher starts the game with the mod added, from a small copy of its program files. Art and music are read from your Steam install. Your Steam files are not changed, and you still press Play in Steam as usual.
 - **It adds tools to the game.** A formation optimizer, a Pinboard Builder, live DPS checks and an opponent search.
 
-**[Download for Windows x64](https://github.com/VincentPS/starlit-formation-optimizer/releases/download/v1.0.0/FormationOptimizer-Windows-x64.zip)** | [Release notes](https://github.com/VincentPS/starlit-formation-optimizer/releases/tag/v1.0.0) | [Full guide](docs/INSTALL.txt)
+**[Download for Windows x64](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest/download/FormationOptimizer-Windows-x64.zip)** | [How to install](#install) | [How to use](#how-to-use) | [Release notes](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) | [Full guide](docs/INSTALL.txt)
 
 > [!IMPORTANT]
 > **Back up your save first.** The mod plays on your real Steam profile. The game's developer doesn't support mods, and a game update can break this one. Report mod problems [here](https://github.com/VincentPS/starlit-formation-optimizer/issues), not to the developer.
 
-## What it looks like
+## Before you start
+
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.0.0 was checked against game version **1.1.3**.
+- Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
+- Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
+- The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
+
+## Install
+
+1. Download **FormationOptimizer-Windows-x64.zip** with the link at the top. The green Code button only gives you the source.
+2. Extract it to a place where it can stay, outside the Steam folder. For example `C:\Games`. The ZIP already contains a `FormationOptimizer` folder.
+3. Open **FormationOptimizer.exe** and click **Copy launch option**.
+4. In Steam, right-click **Starlit Archive > Properties > General > Launch Options** and paste the line. If there was already something there, save it somewhere first. The line has the path to your own folder, so it looks something like this:
+
+   ```text
+   "C:\Games\FormationOptimizer\FormationOptimizer.exe" %command%
+   ```
+
+5. Close the launcher window and press **Play** in Steam.
+6. Open **Formation** in the game. If you see **Deep Optimize** there, it works. It isn't available for raid formations.
+
+**Updating the mod:** close the game, download the new version and replace the old launcher in the same folder. You don't have to change the launch option. Steam keeps updating the game itself.
+
+## How to use
 
 The images with numbers are screenshots from the game. In the launcher and results windows a star replaces the portrait. On your PC, the launcher shows Kanade and the optimizer shows the character you picked.
 
@@ -35,7 +58,9 @@ Open **Formation** in the game. The mod adds the bar with the character, goal, r
 3. Pick a goal.
 4. Choose the number of runs. More runs take longer.
 5. Click **Deep Optimize**. When it's done, compare the results and click **Preview formation**.
-6. Click **Use this formation** to save it. Until then, nothing in your save changes.
+6. Click **Use this formation** to save it. Until then, your formation stays as it was.
+
+For a first try, use **Balanced** and **1 run**, with **Turbo** on.
 
 After step 5 you see your current formation next to the suggested one:
 
@@ -72,7 +97,7 @@ Looking for certain characters to fight? The search skips battles until one of t
 
 <img src="docs/images/search.webp" width="700" alt="Combat screen with three numbered highlights: the opponent picker, Search and Repeat">
 
-1. Pick up to three opponents.
+1. Pick up to three opponents and click **Done**.
 2. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
 3. Turn on **Repeat** to search again after each battle.
 
@@ -82,37 +107,12 @@ When you quit, the launcher backs up your save again if it changed and removes o
 
 <img src="docs/images/exit.png" width="590" alt="Launcher window after closing the game, with the save backup verified">
 
-## Before you start
-
-- You need Windows x64, .NET Framework 4.8 and the game installed through Steam. Version 1.0.0 was checked against game version **1.1.3**.
-- Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
-- Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
-- The launcher isn't signed, so Windows may warn you. You can [check the download or build it yourself](docs/BUILD.md).
-
-## Install
-
-1. Download **FormationOptimizer-Windows-x64.zip** with the link at the top. The green Code button only gives you the source.
-2. Extract it to a folder where it can stay, outside Steam. For example `C:\Games\FormationOptimizer`.
-3. Open **FormationOptimizer.exe** and click **Copy launch option**.
-4. In Steam, right-click **Starlit Archive > Properties > General > Launch Options** and paste the line. If there was already something there, save it somewhere first. It should look like this:
-
-   ```text
-   "C:\Games\FormationOptimizer\FormationOptimizer.exe" %command%
-   ```
-
-5. Close the launcher window and press **Play** in Steam.
-6. Open **Formation** on the regular board. Deep Optimize is in the bar there. It doesn't work on raid formations.
-
-For a first try, use **From current**, **Balanced** and **1 run** with **Turbo** on.
-
-**Updating:** close the game and replace the old launcher with the new one in the same folder. Steam keeps updating the game itself.
-
 ## Problems
 
 | Problem | Try this |
 | --- | --- |
 | Steam can't find the launcher | Clear Launch Options, open the launcher and copy the line again. |
-| The game starts without the mod | Check that **Safe Mode** is off. If a game update broke the mod, check Releases for a new version. |
+| The game starts without the mod | Open the launcher and check that **Safe Mode** is off. If a game update broke the mod, check Releases for a new version. |
 | Starting seems stuck | Look at the progress window, or open the launcher and click **Open diagnostics**. |
 | Not enough space | Close the game and click **Clear game copies**. |
 | Incomplete cache error | Follow [Cache recovery](docs/ARCHITECTURE.md#cache-recovery). |
