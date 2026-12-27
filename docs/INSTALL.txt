@@ -1,5 +1,5 @@
 ﻿Formation Optimizer 1.0 RC26 • Starlit Archive: Idle Collector
-Free, unofficial Windows x64 community mod. No developer support. Unsigned. Requires .NET Framework 4.8.
+Free, unofficial Windows x64 sideloader and community mod. No developer support. Unsigned. Requires .NET Framework 4.8.
 Keep a separate copy of your saves before testing.
 
 INSTALL OR UPDATE

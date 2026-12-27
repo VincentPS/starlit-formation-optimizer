@@ -17,6 +17,7 @@
 *.asar
 *.pak
 *.png
+!/docs/images/*.png
 *.jpg
 *.webp
 *.ogg
