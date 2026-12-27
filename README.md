@@ -7,7 +7,7 @@ Unofficial, free sideloader and mod for [Starlit Archive: Idle Collector](https:
 It does two things:
 
 - **It sideloads the mod.** The launcher starts the game with the mod added, from a small copy of its program files. Art and music are read from your Steam install. Your Steam files are not changed, and you still press Play in Steam as usual.
-- **It adds tools to the game.** A formation optimizer, a Pinboard Builder, live DPS checks and an opponent search.
+- **It adds tools to the game.** A formation optimizer, a Pinboard Builder, an auto farm for Challenge seals, live DPS checks and an opponent search.
 
 **[Download for Windows x64](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest/download/FormationOptimizer-Windows-x64.zip)** | [How to install](#install) | [How to use](#how-to-use) | [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3864383992) | [Release notes](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) | [Full guide](docs/INSTALL.txt)
 
@@ -16,7 +16,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.0.0 was checked against game version **1.1.3**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.1.0 was checked against game version **1.1.3**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -90,6 +90,19 @@ The Builder places your pins and stickers for you.
 4. Click **Preview build**. It tests up to three layouts and shows what changes.
 
 Click **Apply build** if you like the result. **Undo build** takes back the last build in the same session.
+
+### Seal farm
+
+Breaks Challenge seals for you, so you can collect essences while you do something else.
+
+<img src="docs/images/seals.webp" alt="Challenge screen with four numbered highlights: the seals, Repeat and Climb, number of wins and Auto farm">
+
+1. Open **Challenge** after a battle and pick a seal.
+2. Choose **Repeat** to break that seal again and again, or **Climb** to move on to the next seal after every win. If a seal holds, Climb goes back one seal and farms that. Repeat stops.
+3. Fill in the number of wins, or leave it empty to keep going.
+4. Click **Auto farm**. The bar above the battle shows your wins and essences. Click **Stop** whenever you like.
+
+From seal 20 on, every win gives the same essences, so a higher seal isn't better for farming. You don't get normal battles, drops or recruits while it runs. It never starts by itself.
 
 ### Opponent search
 

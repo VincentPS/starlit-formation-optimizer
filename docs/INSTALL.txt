@@ -1,4 +1,4 @@
-﻿Formation Optimizer 1.0 • Starlit Archive: Idle Collector
+﻿Formation Optimizer 1.1 • Starlit Archive: Idle Collector
 Free, unofficial Windows x64 sideloader and community mod. No developer support. Unsigned. Requires .NET Framework 4.8.
 Keep a separate copy of your saves before testing.
 
@@ -22,6 +22,19 @@ Open each board to inspect the proposed layout and character changes.
 Apply build uses the game's normal save flow. Undo build is available in
 Builder for the last unchanged layout during this session. End live validation
 before changing pins. Scores are estimates and may differ from live combat.
+
+SEAL FARM
+Open Challenge during battle results, select a seal and click Auto farm.
+Repeat breaks the same seal until you stop it or it holds. Climb moves to the
+next seal after every win. When a seal holds, it goes back one seal and
+repeats that one. Wins sets a limit. Leave it empty for no limit.
+Each battle takes the normal 30 seconds and gives the normal rewards. The
+farm only starts the next one. Results are not shown in between. The bar above
+the battle counts wins and essences. Stop ends the farm and lets the current
+battle finish. Leaving the challenge also ends it. From seal 20 on, repeat
+rewards stay the same. Normal battles, drops and recruits pause meanwhile.
+After the ending of seal 11 it continues once you close the ending.
+It never starts on launch.
 
 ENCOUNTER SEARCH
 Select up to three opponents next to Skip. Click a name again to remove it.

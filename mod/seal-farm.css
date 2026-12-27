@@ -1,0 +1,29 @@
+/* Takes the place of the short note below the button, so the button does not cover the rewards. */
+#challenge-dialog .cg-launch .cg-foot{display:none}
+.sf-setup{display:flex;gap:8px;margin-top:8px;font:600 15px/1.2 var(--ui-font,sans-serif);color:#f6f7ff}
+.sf-setup button,.sf-runs,#sa-farm button{
+  box-sizing:border-box;min-height:40px;padding:0 14px;color:inherit;font:inherit;cursor:pointer;
+  background:#171c3ae6;border:1px solid #8189bc;border-radius:4px
+}
+.sf-modes{display:flex}
+.sf-modes button:first-child{border-radius:4px 0 0 4px;border-right:0}
+.sf-modes button:last-child{border-radius:0 4px 4px 0}
+.sf-modes button[aria-pressed=true]{background:#4b4f92;color:#ffe3a2}
+.sf-runs{display:flex;align-items:center;gap:8px;color:#c5cded}
+.sf-runs input{width:4.2em;padding:4px 0;border:0;background:none;color:#ffdf92;font:inherit;text-align:center;outline:0}
+.sf-runs:focus-within{outline:2px solid #ffdf92}
+.sf-setup button.sf-go{flex:1;white-space:nowrap;color:#241d49;font-weight:800;background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);border-color:#fff1cd}
+.sf-setup button:hover,#sa-farm button:hover{filter:brightness(1.12)}
+.sf-setup button:focus-visible,#sa-farm button:focus-visible{outline:2px solid #ffdf92;outline-offset:1px}
+.cg-go:disabled~.sf-setup{opacity:.45;pointer-events:none}
+#sa-farm{display:flex;align-items:center;gap:8px;min-width:0;max-width:62%;position:relative;z-index:2;color:#f6f7ff;font:600 14px/1.2 var(--ui-font,sans-serif)}
+#sa-farm[hidden],#sa-encounter[hidden]{display:none!important}
+#sa-farm .sf-copy{display:grid;gap:2px;min-width:0;padding:3px 10px;border-left:2px solid #88efd3}
+#sa-farm .sf-copy>*{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sa-farm small{font-size:11px;color:#c7d7f0}
+#sa-farm strong{font-size:13px;color:#ffdf92}
+#sa-farm strong span{margin-right:9px}
+#sa-farm[data-phase=waiting] .sf-copy,#sa-farm[data-phase=paused] .sf-copy{border-color:#ffdf92}
+#sa-farm[data-phase=ended] .sf-copy{border-color:#fd968c}
+#sa-farm button{min-height:34px;flex:none}
+#sa-farm:not([data-phase=ended]) button{background:#562533;border-color:#fd968c;color:#ffe5df}

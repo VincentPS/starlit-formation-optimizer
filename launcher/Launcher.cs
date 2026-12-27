@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using System.Drawing;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion("1.1.0.0")]
+[assembly: AssemblyInformationalVersion("1.1.0")]
 [assembly: AssemblyProduct("Formation Optimizer")]
 partial class Launcher {
  const string Title="Unofficial Formation Optimizer · Starlit Archive";
@@ -49,7 +49,7 @@ partial class Launcher {
   string m=(string)rules["marker"];
   string raid=(string)rules["raidMarker"];
   if(s.Contains(raid))m=raid;
-  return "import {mountEncounterSearch} from \"../ui/encounter.mjs\";\nimport {validation as saValidation} from \"../ui/live-dps.mjs\";\n"+Replace(s,m,m+(string)rules["bridge"]);
+  return "import {mountEncounterSearch} from \"../ui/encounter.mjs\";\nimport {mountSealFarm} from \"../ui/seal-farm.mjs\";\nimport {validation as saValidation} from \"../ui/live-dps.mjs\";\n"+Replace(s,m,m+(string)rules["bridge"]);
  }
  static void Walk(D tree,string prefix,Dictionary<string,D> entries){
   foreach(var pair in (D)tree["files"]){
@@ -73,7 +73,7 @@ partial class Launcher {
    int length=br.ReadInt32();
    Require(length>0&&length<30000000&&offset>=16+length,"Unsupported archive");
    var header=br.ReadBytes(length);
-   string[] mods={"optimizer-ui.mjs","optimizer.mjs","optimizer.css","achievements.mjs","live-ui.mjs","live-dps.mjs","goals.mjs","goal-ui.mjs","goals.css","encounter.mjs","encounter.css","pin-builder.mjs","pin-plan.mjs","pin-builder.css"};
+   string[] mods={"optimizer-ui.mjs","optimizer.mjs","optimizer.css","achievements.mjs","live-ui.mjs","live-dps.mjs","goals.mjs","goal-ui.mjs","goals.css","encounter.mjs","encounter.css","pin-builder.mjs","pin-plan.mjs","pin-builder.css","seal-farm.mjs","seal-farm.css"};
    string version=Digest(header),sourceId=Stamp(source)+Stamp(archive)+dir;
    // Launcher UI changes alone do not require a new copy. Bump schema if Patch changes.
    string rendererId="renderer-3:"+Digest(Resource("sideload.js"))+Digest(Resource("telemetry.json"))+Digest(Resource("integration.json"))+string.Concat(mods.Select(n=>Digest(Resource(n))));
