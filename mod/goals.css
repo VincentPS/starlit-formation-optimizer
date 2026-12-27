@@ -1,0 +1,42 @@
+#formation-board .sa-bar button.sa-mode, #formation-board .goal-menu .goal-option {
+ display:flex;align-items:center;text-align:left;gap:.55em;min-width:0;padding:.3em .55em
+}
+#formation-board .goal-mark, .goal-custom .goal-mark{
+ display:grid;place-items:center;flex:none;width:2em;height:2em;
+ border:1px solid color-mix(in srgb,currentColor 50%,transparent);
+ background:linear-gradient(140deg,color-mix(in srgb,currentColor 16%,#161938),#161938);
+ border-radius:7px
+}
+.goal-mark svg{width:72%;height:72%}
+#formation-board .goal-menu.sa-picker{width:min(424px,96vw)}
+#formation-board .goal-menu .sa-roster{max-height:54vh;padding-right:3px}
+#formation-board .goal-menu .goal-group{font-weight:700;font-size:14px;padding:8px 10px 5px;display:flex;align-items:center;gap:12px}
+#formation-board .goal-menu .goal-group::after{content:"";flex:1;height:1px;background:currentColor;opacity:.3}
+#formation-board .goal-menu button.goal-option{padding:7px 8px;gap:12px}
+#formation-board .goal-menu .sa-label small{white-space:normal;line-height:1.28}
+#formation-board .goal-controls{display:flex;align-items:center;gap:1em;grid-column:1/-1;color:#c5cded}
+#formation-board .goal-controls [hidden],#formation-board .goal-controls[hidden]{display:none!important}
+#formation-board .goal-controls .sa-focus{flex:1.65 1 0;min-width:0}
+#formation-board .goal-split{display:flex;gap:12px;align-items:center;flex:3 1 0;flex-wrap:wrap}
+#formation-board .goal-split output,.goal-slider output{color:#ffdf92;font-weight:700;font-variant-numeric:tabular-nums}
+#formation-board .goal-controls .goal-split input{padding:0;flex:1;min-width:80px;accent-color:#ffdf92}
+#formation-board .goal-warning{color:#ffdb97}
+#formation-board .sa-bar button.sa-quick{color:#ffdf92;border-color:#9381bf}
+dialog.goal-custom{width:min(630px,96vw)}
+dialog.goal-custom .goal-grid{display:grid;gap:8px;margin:12px 0}
+dialog.goal-custom .goal-slider{display:grid;grid-template-columns:30% 1fr 40px;align-items:center;gap:10px;font-size:15px}
+dialog.goal-custom input{accent-color:#f8ce90;cursor:pointer;min-width:0}
+dialog.goal-custom input[type=range]{width:100%}
+dialog.goal-custom output{text-align:right}
+dialog.goal-custom .goal-flags{display:grid;grid-template-columns:1fr 1fr;gap:9px;font-size:14px;margin-bottom:12px}
+dialog.goal-custom .goal-flags label{display:flex;align-items:center;gap:7px;cursor:pointer}
+dialog.goal-custom .sa-lock{color:#91ecce;font-weight:700;border-top:1px solid #ffffff24;padding-top:12px}
+dialog.goal-custom .sa-actions{position:sticky;bottom:0;background:#191b3c}
+dialog.sa-review .goal-metrics td{font-size:.92em}
+dialog.sa-review .goal-metrics{margin-top:8px}
+@container(max-width:680px){
+ #formation-board .sa-bar button.sa-mode .goal-mark{width:1.55em;height:1.55em}
+ #formation-board .goal-split output{font-size:.88em}
+}
+@media(max-width:540px){dialog.goal-custom .goal-flags{grid-template-columns:1fr}}
+

@@ -1,0 +1,4 @@
+* text=auto eol=lf
+# Preserve the exact bytes that identify the embedded mod resources.
+mod/** -text
+patches/** -text

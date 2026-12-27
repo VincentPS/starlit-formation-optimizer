@@ -1,0 +1,106 @@
+/* Match the board's scaling and keep both portrait controls and actions on one line. */
+#formation-board .sa-bar {
+  container-type:inline-size;display:grid;align-items:stretch;flex:none;
+  grid-template-columns:minmax(0,1.65fr) minmax(0,1fr) minmax(0,.82fr) minmax(0,1.21fr);
+  gap:calc(7px * var(--k));font-size:clamp(12px,calc(16px * var(--k)),19px);
+}
+#formation-board :is(.sa-bar,.sa-picker),dialog.sa-report {
+  color:#f7f6ff;letter-spacing:normal;text-shadow:none;
+  --edge:#7575ad;--ink:#171637;--lit:#ffdf92;
+}
+#formation-board :is(.sa-bar,.sa-picker) :is(button,input,select),dialog.sa-report button {
+  box-sizing:border-box;font:inherit;line-height:1.2;font-weight:650;min-width:0;
+  background:#1b2049;color:#f7f6ff;border:1px solid var(--edge);
+  border-radius:5px;padding:.44em .66em;cursor:pointer;letter-spacing:normal;
+  box-shadow:inset 0 1px 0 #ffffff17;text-shadow:none;
+}
+#formation-board :is(.sa-bar,.sa-picker) :is(button,select):hover,dialog.sa-report button:hover {
+  filter:brightness(1.17);border-color:#f5dc9a;
+}
+#formation-board :is(.sa-bar,.sa-picker) :focus-visible,dialog.sa-report :focus-visible{
+  outline:2px solid #ffdf92;outline-offset:-3px;
+}
+#formation-board .sa-bar button.sa-deep{grid-column:4 / 5}
+#formation-board .sa-bar button.sa-deep,dialog.sa-report button.sa-deep{
+  background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);
+  color:#241d49;border-color:#fff1cd;font-weight:800;
+}
+#formation-board .sa-bar button.sa-focus,#formation-board .sa-picker button.sa-option,
+dialog.sa-report .sa-head{display:flex;align-items:center;gap:.68em;text-align:left;padding:.28em .55em .28em .3em}
+#formation-board .sa-face,dialog.sa-report .sa-face {
+  display:grid;place-items:center;flex:none;width:4.22em;aspect-ratio:216/128;
+  border:1px solid #d6bd91;border-radius:4px;
+  background:radial-gradient(#534477,#21193f);color:#ffe598;
+}
+#formation-board .sa-label,dialog.sa-report .sa-label {min-width:0;display:grid;gap:2px;line-height:1.16}
+#formation-board .sa-label strong,dialog.sa-report .sa-label strong{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#formation-board .sa-label small,dialog.sa-report small{color:#c5cded;font-size:.81em;font-weight:500}
+#formation-board .sa-arrow{margin-left:auto;color:var(--lit)}
+#formation-board .sa-picker,dialog.sa-report{
+  position:fixed;box-sizing:border-box;background:linear-gradient(135deg,#252653,#131633 70%);
+  border:1px solid #a9a7df;border-radius:9px;box-shadow:0 12px 50px #05031caa;
+  font:500 16px/1.35 var(--ui-font,sans-serif);
+}
+#formation-board .sa-picker{margin:0;inset:auto;width:min(354px,96vw);padding:9px;overflow:hidden}
+#formation-board .sa-picker:popover-open{display:flex;flex-direction:column;gap:6px}
+#formation-board .sa-picker input.sa-search{width:100%;background:#101334;cursor:text;flex:none;padding:10px}
+#formation-board .sa-picker input::placeholder{color:#afb6d3}
+#formation-board .sa-roster{max-height:43vh;overflow:auto;overscroll-behavior:contain;scrollbar-color:#717bad #191934}
+#formation-board .sa-picker button.sa-option{width:100%;border:1px solid transparent;background:none;box-shadow:none}
+#formation-board .sa-picker button.sa-option:is(:hover,[aria-pressed=true]){background:#383d71;border-color:#898dc8}
+#formation-board .sa-option[aria-pressed=true]::after{content:"✓";margin-left:auto;color:var(--lit)}
+dialog.sa-report{inset:0;margin:auto;width:min(590px,94vw);max-height:90vh;height:fit-content;padding:0;overflow:auto}
+dialog.sa-report::backdrop{background:#060821a6;backdrop-filter:blur(3px)}
+dialog.sa-report .sa-head{padding:18px 22px;gap:16px;border-bottom:1px solid #676690;background:linear-gradient(100deg,#373466,#1a1e47)}
+dialog.sa-report .sa-face{width:96px}
+dialog.sa-report strong{font-size:1.45em}
+dialog.sa-report .sa-body{padding:18px 22px 4px}
+dialog.sa-report .sa-stats{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+dialog.sa-report :is(th,td){text-align:right;padding:10px 0;border-bottom:1px solid #ffffff20}
+dialog.sa-report :is(th,td):first-child{text-align:left}
+dialog.sa-report th{font-size:.84em;color:#c5cded;font-weight:500}
+dialog.sa-report td{font-weight:700}
+dialog.sa-report td:nth-child(3){color:#ffe09f}
+dialog.sa-report .sa-up{color:#86eccb}
+dialog.sa-report .sa-down{color:#ffabb9}
+dialog.sa-report .sa-summary{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding-top:16px;font-weight:650}
+dialog.sa-report .sa-note{margin:10px 0;color:#ced3ec;font-size:.92em}
+dialog.sa-report .sa-meter{width:100%;accent-color:#e8c487}
+dialog.sa-report .sa-actions{display:flex;justify-content:flex-end;gap:10px;padding:12px 22px 20px}
+dialog.sa-report button{padding:.65em 1.2em}
+@container (max-width:680px){
+  #formation-board .sa-bar .sa-focus{grid-column:span 2}
+  #formation-board .sa-bar .sa-mode{grid-column:span 2}
+  #formation-board .sa-bar .sa-runs{grid-column:1 / 3}
+  #formation-board .sa-bar button.sa-deep{grid-column:3 / 5}
+}
+#formation-board .sa-bar button.sa-live {grid-column:1/-1;color:#acf3e0;font-size:.92em;padding:.35em;border-color:#487e8c}
+#formation-board .sa-bar .sa-live[hidden],dialog.sa-report [hidden]{display:none!important}
+dialog.sa-report .sa-actions{flex-wrap:wrap;align-items:center}
+dialog.sa-validation .sa-stats{table-layout:fixed;margin:8px 0}
+dialog.sa-validation :is(td,th){padding:6px 0}
+dialog.sa-validation td:nth-child(3){color:inherit}
+dialog.sa-validation tr:nth-child(3) td:not(:last-child){color:#9eead9}
+dialog.sa-validation tr:last-child td{font-weight:500;color:#bdc5de;font-size:.9em}
+dialog.sa-validation .sa-actions button:first-child{margin-right:auto}
+dialog.sa-report button:disabled{opacity:.55;cursor:default}
+
+dialog.sa-report .sa-proposal{color:#ffdf92;background:#161938;border:1px solid #9396d9;border-radius:4px;padding:10px;width:100%;font:inherit}
+dialog.sa-report .sa-proposal:focus-visible{outline:2px solid #ffdf92}
+
+#formation-board .sa-bar .sa-runs{display:flex;align-items:center;min-width:0;gap:.45em;padding-left:.65em;color:#c5cded;background:#1b2049;border:1px solid var(--edge);border-radius:5px}
+#formation-board .sa-bar .sa-runs input.sa-count{width:0;flex:1;height:100%;border:0;box-shadow:none;background:transparent;cursor:text;text-align:center;padding:0 .2em;color:#ffdf92;font-variant-numeric:tabular-nums;color-scheme:dark}
+#formation-board .sa-runs:focus-within{outline:2px solid #ffdf92}
+dialog.sa-review{width:min(650px,95vw);max-height:94vh;overflow:auto}
+dialog.sa-review .sa-controls{display:flex;flex-wrap:wrap;gap:8px}
+dialog.sa-review .sa-controls select{flex:1 1 155px;min-width:0}
+dialog.sa-review .sa-controls select:last-child{flex-grow:2;flex-basis:240px}
+dialog.sa-review .sa-risk{padding:9px 13px;border-left:3px solid #ffc883;background:#3d2c49;color:#ffe0bb;margin:12px 0;font-size:.92em}
+dialog.sa-review .sa-risk strong{font-size:1.04em}
+dialog.sa-review .sa-stats :is(td,th){padding:5px 0}
+dialog.sa-review .sa-stats .sa-group th{padding-top:10px;font-size:1em;font-weight:700;color:#e3ddfe}
+dialog.sa-review .sa-stats tr:not(.sa-final) td{font-weight:500;font-size:.93em}
+dialog.sa-review .sa-stats .sa-final{background:#ffffff09}
+dialog.sa-review .sa-actions{position:sticky;bottom:0;background:#191b3c}
+
+#formation-board .fb-tools .sa-turbo[aria-pressed="true"]{background:#233e51;color:#a6f6e1;border-color:#64c0b3}

@@ -1,0 +1,31 @@
+#pinboard .pb-actions .sa-pin-start{
+  color:#241d49;background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);
+  border:1px solid #fff1cd;white-space:nowrap;cursor:pointer;font-weight:800;
+  padding:0 15px;min-height:36px;border-radius:4px
+}
+#pinboard .pb-actions .sa-pin-start:hover{filter:brightness(1.09)}
+#pinboard .pb-actions .sa-pin-start:focus-visible,dialog.sa-pin :focus-visible{outline:2px solid #ffdf92;outline-offset:2px}
+dialog.sa-pin{width:min(700px,95vw);max-height:92vh}
+dialog.sa-pin .sa-head{background:linear-gradient(105deg,#213757,#191b44);border-top:2px solid #76e3d3}
+dialog.sa-pin .pb-totals{display:flex;flex-wrap:wrap;justify-content:space-between;color:#91ecce;font-weight:700;gap:8px;margin-bottom:16px}
+dialog.sa-pin .pb-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:15px}
+dialog.sa-pin .pb-field{display:grid;color:#ccd5ee;gap:5px;font-size:14px}
+dialog.sa-pin select{font:inherit;font-weight:650;width:100%;min-width:0;background:#171c3a;color:#fff4d8;border:1px solid #8189bc;border-radius:4px;padding:10px;cursor:pointer}
+dialog.sa-pin .pb-plans{display:grid;gap:6px;margin:12px 0}
+dialog.sa-pin .pb-plan{background:#121632;border-left:3px solid var(--accent)}
+dialog.sa-pin summary{display:flex;align-items:center;gap:8px;padding:11px 12px;font-size:14px;cursor:pointer}
+dialog.sa-pin summary::before{content:"▸";color:var(--accent)}
+dialog.sa-pin details[open] summary::before{content:"▾"}
+dialog.sa-pin summary b{color:var(--accent);margin-right:auto}
+dialog.sa-pin summary span{flex:0 0 29%;text-align:right}
+dialog.sa-pin .pb-diff{display:grid;grid-template-columns:32px 1fr 22% 25%;align-items:center;font-size:14px;gap:6px;padding:3px 12px;border-top:1px solid #ffffff12}
+dialog.sa-pin .pb-diff img{width:30px;height:30px;object-fit:contain}
+dialog.sa-pin .pb-diff span:nth-last-child(-n+2){text-align:right}
+dialog.sa-pin .sa-actions{position:sticky;bottom:0;background:#191b3c;border-top:1px solid #ffffff26;padding-top:14px}
+dialog.sa-pin .sa-note{margin:12px}
+@media(max-width:580px){dialog.sa-pin .pb-fields{grid-template-columns:1fr}}
+
+
+dialog.sa-pin .pb-map{position:relative;margin:8px auto 16px;width:min(90%,430px);aspect-ratio:1.6;border:1px solid var(--accent);background:radial-gradient(ellipse at center,color-mix(in srgb,var(--accent) 18%,#151735),#13132b)}
+dialog.sa-pin .pb-map img{position:absolute;width:12%;aspect-ratio:1;transform:translate(-50%,-50%);object-fit:contain}
+dialog.sa-pin .pb-map img.pb-map-sticker{width:14%}

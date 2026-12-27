@@ -1,0 +1,56 @@
+{
+  "src/renderer/systems/offline.js": [
+    [
+      "function formationEstimator(state,seconds,{getBaseStats:getBaseStats,getRowBonuses:getRowBonuses",
+      "function formationEstimator(state,seconds,{getBaseStats:getBaseStats,getRowBonuses:getRowBonuses,saProbe:saProbe"
+    ],
+    [
+      "const positions=new Map(units.map(unit=>[unit.position,unit]));",
+      "const positions=new Map(units.map(unit=>[unit.position,unit]));if(saProbe){const target=units.find(u=>u.id===saProbe.id);if(target)target.saProbe=saProbe;saProbe.attach(units,FORMATION_WARMUP_SECONDS)}"
+    ],
+    [
+      "bringUpToDate(unit);unit.atkGauge+=unit.currentSpeed/1e3;",
+      "bringUpToDate(unit);unit.atkGauge+=unit.currentSpeed/1e3;unit.saProbe?.observe(unit,clock);"
+    ],
+    [
+      "const own=rollEquipmentAttackBatch(unit,count,luck,clock).damage;",
+      "const own=rollEquipmentAttackBatch(unit,count,luck,clock).damage;unit.saProbe?.damage(own,clock);"
+    ],
+    [
+      "if(second>FORMATION_WARMUP_SECONDS)total+=damage/samples;yield",
+      "if(second>FORMATION_WARMUP_SECONDS)total+=damage/samples;if(saProbe&&second===FORMATION_WARMUP_SECONDS+seconds)saProbe.finish();yield"
+    ]
+  ],
+  "src/renderer/systems/equipment-combat.js": [
+    [
+      "const swing=(number,sure=false)=>{",
+      "const trace=unit.saProbe?[]:null;const swing=(number,sure=false,weight=1)=>{"
+    ],
+    [
+      "const multiCrits=sampleEquipmentBinomial(multiattacks,critChance,random);",
+      "const multiCrits=sampleEquipmentBinomial(multiattacks,critChance,random);if(trace)trace.push([number-crits,crits,multiattacks-multiCrits,multiCrits,weight]);"
+    ],
+    [
+      "const more=swing(times,sure);",
+      "const more=swing(times,sure,power);"
+    ],
+    [
+      "const strong=swing(boosted),rallied=1+Math.max(0,finite(rally.value));",
+      "const rallied=1+Math.max(0,finite(rally.value)),strong=swing(boosted,false,rallied);"
+    ],
+    [
+      "if(rule?.back){",
+      "if(trace&&worth>0)unit.saProbe.hit(nowMs,trace,damage/worth,hit.normal,Math.max(1,unit.currentCritMult)*hit.critical,followupMultiplier);if(rule?.back){"
+    ]
+  ],
+  "src/renderer/ui/pinboard.js": [
+    [
+      "export function createPinboardUI({state:state,",
+      "import {mountPinBuilder} from \"./pin-builder.mjs\";export function createPinboardUI({builder:builder,state:state,"
+    ],
+    [
+      "dom.actions.append(dom.overviewButton);",
+      "mountPinBuilder({parent:dom.actions,dialog,unit:id=>state.units[id],current,boardName,data,snapshot:()=>sandbox?null:builder(),selected:()=>selected,\n commit:plan=>{\n if(sandbox||!dialog.open||press||chipPress)return false;\n const board=data();board.placed=plan.placed;board.nextId=Math.max(board.nextId,plan.nextId);board.revision++;\n armed=null;selected=null;stage?.select(null);stage?.clearPreview();changed({structural:true});return true;\n }});dom.actions.append(dom.overviewButton);"
+    ]
+  ]
+}

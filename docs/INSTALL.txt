@@ -1,0 +1,148 @@
+﻿Formation Optimizer 1.0 RC26 • Starlit Archive: Idle Collector
+Free, unofficial Windows x64 community mod. No developer support. Unsigned. Requires .NET Framework 4.8.
+Keep a separate copy of your saves before testing.
+
+INSTALL OR UPDATE
+1. Close the game. Extract the folder outside Steam. For an update, replace the
+   old launcher at the same path to keep your launch option.
+2. Open FormationOptimizer.exe and click Copy launch option. In Steam, open
+   Starlit Archive > Properties > General > Launch Options. Preserve any old
+   options separately and paste the copied line. Leave Safe Mode off.
+3. Start with Steam Play. First launch after an update prepares a local game
+   copy. Allow about 8 GB per version, with room for two during an update.
+4. Open the regular Formation Board (raid formations are excluded). Select a focus and a mode, then Deep Optimize. Preview changes the draft. Use this formation saves to the actual
+   Steam profile. DPS estimates are simulations. Validate live is optional.
+
+PINBOARD BUILDER
+Open Pinboard > Builder. Pick one board or all unlocked boards. Fill empty
+slots only keeps existing placements. Rebuild redistributes available pins
+and stickers on the selected boards. Select Team DPS, Focus DPS or Balanced.
+Preview build compares the current layout with up to three candidate layouts.
+Open each board to inspect the proposed layout and character changes.
+Apply build uses the game's normal save flow. Undo build is available in
+Builder for the last unchanged layout during this session. End live validation
+before changing pins. Scores are estimates and may differ from live combat.
+
+ENCOUNTER SEARCH
+Select up to three opponents next to Skip. Click a name again to remove it.
+Click Done and Search. The first match wins, in any order. Search repeats
+the normal Skip action until any chosen opponent appears. Stop or Escape
+cancels the search. Repeat lets each match finish and resumes searching
+on the next normal battle. It starts off every session. Turning Repeat off
+during a match ends the loop. Normal result screens are never skipped.
+Skipped battles give up their remaining rewards. A match
+does not guarantee recruitment. No search restarts automatically on launch.
+
+STARTUP WINDOW
+The launcher centers on the last game monitor. The first launch and a
+disconnected display fall back to the primary monitor.
+The gold star marks the active phase. Mint checks mark completed steps.
+Minimize sends the loader to the taskbar without interrupting launch.
+The portrait comes from your installed game. A star is used if unavailable. The percentage
+tracks the current operation, using archive bytes during preparation and
+individual files during cleanup. A moving bar indicates work with no fixed
+total. The window closes when the game window is detected or after a short
+handoff timeout. You can minimize it without stopping launch.
+
+SHUTDOWN WINDOW
+When the main game process exits, the launcher waits for remaining game
+processes, checks the save backups and cleans eligible old game copies.
+The closing window is shown above other windows on the last known game
+monitor. The final local backup status stays visible for two seconds.
+Minimize dismisses the confirmation once the background work finishes.
+If Windows prevents display, a 12-second timeout avoids blocking Steam.
+The launcher log reports foreground focus and sampled visibility separately.
+The percentage applies to files removed from the current old copy only.
+Minimize keeps the task running. The window closes automatically.
+If processes remain after 15 seconds, the launcher defers the backup and
+cleanup until the next start. Steam Cloud activity is managed by Steam.
+
+GOALS
+Open the goal picker, search by name or browse Damage, Stats, Support and
+Advanced. Every mode requires zero wasted targets. Turbo is enabled by
+default. Strict checks protect both DPS estimates except as specified below.
+- Pure Hypercarry protects the focus only. Team damage may drop.
+- Dual Carry requires two different units. The slider weights their relative
+  DPS gains. Team DPS stays protected, but an individual carry can lose DPS.
+  Auto picks the strongest other unit. Both placements are scanned in Turbo.
+- Custom uses relative improvements with the weights you save. You can turn
+  the two DPS safeguards on or off, require 100% average focus crit or keep
+  the resonance count. A weight of zero ignores a goal. One must be positive.
+- Mutual Links scores each reciprocal pair at 100 points plus bonuses for both
+  directions, based on uptime and relative and team-level stat gains. Ties favor more linked characters.
+  Self buffs do not count. Use anyway previews lower DPS.
+- Screening uses per-recipient estimated stat gains and source uptime on the
+  starting board. Dynamic interactions are checked in the final DPS simulations.
+  Link score is a heuristic, not a DPS prediction.
+- Zero Waste tries minimum-move repairs only. It stops after this phase.
+- Attack, speed, crit chance and potency are time averages. Buff uptime is
+  the share of seconds with an active allied effect. Stacking counts effects.
+  Support Network counts two-hop support paths to the focus.
+- Critical hit averages direct critical damage per simulation. Peak hit is
+  the mean largest individual direct strike, excluding delayed waves and
+  special return damage. Crit multipliers use the game's overflow rules.
+- Burst uses the opening 10 seconds. Sustained uses 240 measured seconds.
+  Consistent Damage raises the lowest quarter of 10-second DPS windows.
+  Weakest Link uses the lowest individual DPS. Signature Synergy compares
+  team DPS with an otherwise identical simulation without equipped signatures.
+These are simulator metrics. Live Validation measures focus and team DPS only.
+Use anyway previews a rejected candidate, including in Turbo.
+
+DEEP OPTIMIZE
+Turbo is on by default. Once wasted targets are repaired, each run scores
+all legal pair swaps and all reachable focus placements on the occupied
+cells, including placements that need a cycle. These scores use a quick
+approximation, then up to 21 candidates per carry get short combat simulations and
+up to five per run get longer comparisons. The final DPS checks use the
+game simulator. Counts shown refer to the latest scan. No global optimum
+or live DPS gain is guaranteed. Turn Turbo off for the classic search.
+Start with 1 to 6 runs. Larger counts take more time. Click Deep Optimize.
+Finish after run keeps the completed results for verification. Cancel discards them.
+The board remembers the number you selected.
+First repair wasted targets with the fewest moves on the occupied cells.
+When available, choose Minimum moves or Deep Optimize in the results.
+The progress score is provisional. Compare the first 5 samples, the extra
+10 and all 15 for both focus and team against the same starting draft.
+DPS checks still protect the default recommendation. Choose a rejected
+Preliminary winner and click Use anyway to preview it with a warning.
+Zero wasted targets and explicit Custom constraints remain required.
+Undo reverts the draft. Only Use this formation saves it.
+With Turbo off, Experimental mode also offers Validate live.
+Each run builds on the best zero-waste draft found so far. Compare the final
+proposal with your original formation. Cancel discards the entire search.
+Small improvements can still be simulation noise. Check with Validate live.
+
+SAVE PROTECTION
+Before launch and after a normal session the launcher checks for changes to
+save.json in the known Starlit Archive and legacy roaming profiles. It keeps
+up to 10 changed snapshots per profile in the local Backups folder. This is
+not continuous protection. Use Back up now with the game closed.
+If a backup fails before launch the launcher stops. You can remove the Steam
+launch option to start the original game directly.
+To restore, close the game and Steam first. Open the launcher, select Restore
+backup and choose the correct timestamp in the account folder. Confirm only
+after checking the account. The existing save is backed up first. Check for
+Steam Cloud conflicts before playing. Never share save or backup files.
+
+COMPATIBILITY AND DIAGNOSTICS
+If mod preparation fails the launcher explains why and starts the original
+game after acknowledgement. If the modded process exits with an error it sets
+Safe Mode for the next launch. Safe Mode stays enabled until unchecked.
+Updates can require a newer optimizer. A successful launch does not prove that
+every game feature still works. Open diagnostics for local launcher events.
+On Formation Board click Steam achievements to compare earned achievements
+with the Steam client. This check is read-only. Verify a new achievement on
+your Steam profile after earning it through normal play. An overlay or local
+match alone does not confirm that an achievement reached the Steam server.
+
+UNINSTALL
+Remove the Steam launch option and restore your old settings. With the game
+closed choose Uninstall in the launcher. It disables the mod and clears
+recognized game copies. Close the launcher and delete its extracted folder.
+Backups and logs stay in %LOCALAPPDATA%\StarlitFormationOptimizer.
+Clear game copies can also be used separately. The launcher cleans up old indexed
+copies with unchanged file lists after preparing a working copy and after a
+clean exit. It waits up to 15 seconds for game processes to finish.
+Unindexed copies are skipped. Incomplete
+or modified cache folders can be skipped. Never delete the Backups folder
+unless you intend to discard your restores.
