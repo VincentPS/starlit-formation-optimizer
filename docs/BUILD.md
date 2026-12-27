@@ -1,6 +1,6 @@
 # Build and test on Windows x64
 
-Players can download the [Windows release](https://github.com/VincentPS/starlit-formation-optimizer/releases/tag/v1.0.0-rc.26). These steps are for reviewing or changing the mod.
+Players can download the [Windows release](https://github.com/VincentPS/starlit-formation-optimizer/releases/tag/v1.0.0). These steps are for reviewing or changing the mod.
 
 ## Verify the download
 
