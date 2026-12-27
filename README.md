@@ -1,6 +1,6 @@
 # Formation Optimizer for Starlit Archive
 
-[![Version](https://img.shields.io/github/v/release/VincentPS/starlit-formation-optimizer?label=version&color=d9a441)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Downloads](https://img.shields.io/github/downloads/VincentPS/starlit-formation-optimizer/total?label=downloads&color=8b7fd6)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest)
+[![Version](https://img.shields.io/github/v/release/VincentPS/starlit-formation-optimizer?label=version&color=d9a441)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Downloads](https://img.shields.io/github/downloads/VincentPS/starlit-formation-optimizer/total?label=downloads&color=8b7fd6)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Steam guide](https://img.shields.io/badge/Steam-guide-4c9fd8?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3864383992)
 
 Unofficial, free sideloader and mod for [Starlit Archive: Idle Collector](https://store.steampowered.com/app/4433840/) on Windows.
 
