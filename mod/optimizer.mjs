@@ -1,4 +1,5 @@
 import {keys,objective,safeguards,validBuild,requiresProbe,makeProbe,turboBias} from "./goals.mjs";
+import {short} from "./numbers.mjs";
 // Minimum-cost perfect assignment. Rows are sources, columns are occupied cells.
 export function assign(cost) {
   const n = cost.length;
@@ -850,7 +851,6 @@ async function deepPass(board,plan,alive,units,measure,base){
   return finalists.sort(rank);
 }
 
-const fmt=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
 export async function runOptimizer(board){
   const draft=board.getDraft();
   const alive=()=>board.isOpen()&&board.getDraft()===draft;
@@ -870,7 +870,7 @@ export async function runOptimizer(board){
       await board.question(title,before?(base?"No zero-waste plan preserved both DPS estimates.":"Zero wasted is impossible on these occupied cells."):"Already at zero wasted. No better score found.",[["","Close",true]]);
       return;
     }else{
-      const change=k=>fmt.format(base[k])+" → "+fmt.format(best.stats[k]);
+      const change=k=>short(base[k])+" → "+short(best.stats[k]);
       answer=await board.question(title,"Estimated DPS · Focus "+change("focus")+" · Team "+change("team")+
         " · Wasted "+before+" → 0",[["","Cancel"],["preview","Preview",true]]);
     }

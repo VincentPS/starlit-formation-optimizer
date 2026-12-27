@@ -16,7 +16,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.1.0 was checked against game version **1.1.3**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.1.1 was checked against game version **1.1.3**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).

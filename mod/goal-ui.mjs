@@ -1,3 +1,4 @@
+import {short} from "./numbers.mjs";
 import {goals,labels,metricsFor,defaultWeights,safeguards,objective} from "./goals.mjs";
 const sheet=document.createElement("link");
 sheet.rel="stylesheet";sheet.href=new URL("goals.css",import.meta.url).href;document.head.append(sheet);
@@ -26,8 +27,7 @@ const marks={
  custom:"M2 6H6M10 6H22M6 4H10V8H6ZM2 12H14M18 12H22M14 10H18V14H14ZM2 18H7M11 18H22M7 16H11V20H7Z"
 };
 const tones={Damage:"#ffbca8",Stats:"#ffde8a",Support:"#93e7da",Advanced:"#cfb4ff"};
-const compact=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
-const fmt=(k,v)=>["crit","potency","uptime"].includes(k)?v.toFixed(2)+"%":k==="critMult"?v.toFixed(2)+"×":compact.format(v);
+const fmt=(k,v)=>["crit","potency","uptime"].includes(k)?v.toFixed(2)+"%":k==="critMult"?v.toFixed(2)+"×":short(v);
 export function createGoals({node,button,host,bar}){
  const storage="sa16Settings";
  let saved={};

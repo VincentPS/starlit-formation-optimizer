@@ -1,10 +1,10 @@
 import {buildPins,layoutKey,inventoryKey,counts,validPlan} from "./pin-plan.mjs";
 import {boardPins,kindCapacity,pinUnitBonuses,PIN_STATS} from "../systems/pinboard.js";
 import {pinImageUrl,stickerImageUrl} from "./pin-art.js";
+import {short} from "./numbers.mjs";
 import {createFaceThumbs} from "./face-thumbs.js";
 const css=document.createElement("link");
 css.rel="stylesheet";css.href=new URL("pin-builder.css",import.meta.url).href;document.head.append(css);
-const fmt=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
 const names={attack:"Attack",critRate:"Crit rate",critMult:"Crit damage",speed:"Speed",ability:"Ability",all:"All stats"};
 const colors={attack:"#ff9393",critRate:"#ffda84",critMult:"#c69aff",speed:"#71e7cc",ability:"#84c9ff",all:"#ffb5e7"};
 function node(parent,tag,cls="",text=""){
@@ -27,7 +27,7 @@ function stats(root,r,name){
  for(const key of ["focus","team"]){
    const row=node(table,"tr"),a=r.baseline[key],b=r.after[key];
    node(row,"td","",key==="team"?"Team":name(r.focus));
-   for(const v of [a,b])node(row,"td","",fmt.format(v)).title=Math.round(v).toLocaleString("en");
+   for(const v of [a,b])node(row,"td","",short(v)).title=Math.round(v).toLocaleString("en");
    node(row,"td",b<a?"sa-down":b>a?"sa-up":"",delta(a,b));
  }
 }

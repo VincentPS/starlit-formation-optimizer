@@ -1,3 +1,4 @@
+import {short} from "./numbers.mjs";
 import {createGoals,showMetrics} from "./goal-ui.mjs";
 import {attachLive} from "./live-ui.mjs";
 import {inspectAchievements} from "./achievements.mjs";
@@ -7,7 +8,6 @@ const css=document.createElement("link");
 css.rel="stylesheet";
 css.href=new URL("./optimizer.css",import.meta.url).href;
 document.head.append(css);
-const fmt=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
 
 function node(parent,tag,cls,text){
   const n=document.createElement(tag);
@@ -228,7 +228,7 @@ export function mountOptimizer(host){
     function passDone(pass,best){
       completed=pass;
       if(detail)detail.textContent=pass+" / "+runs+" complete · "+(best?
-        (config.mode==="Mutual Links"?best.stats.pairs+" pairs · "+best.stats.covered+" linked · Focus ":"Preliminary (5 samples) · Focus ")+fmt.format(best.stats.focus)+" · Team "+fmt.format(best.stats.team)+" · 0 wasted":
+        (config.mode==="Mutual Links"?best.stats.pairs+" pairs · "+best.stats.covered+" linked · Focus ":"Preliminary (5 samples) · Focus ")+short(best.stats.focus)+" · Team "+short(best.stats.team)+" · 0 wasted":
         "No improvement yet");
     }
     const wait=preview=>new Promise(done=>{
@@ -286,7 +286,7 @@ export function mountOptimizer(host){
             for(const reason of t.reasons)node(alert,"div","",reason);
             node(alert,"div","",locked?"Change your Custom settings and search again.":"Use anyway opens this formation as a draft. DPS may drop. Undo reverts it.");
           }else if(candidate&&candidate!==t){
-            node(result,"p","sa-note","Preliminary winner · "+fmt.format(candidate.preliminary.focus)+" focus DPS. Select it above to inspect the final checks.");
+            node(result,"p","sa-note","Preliminary winner · "+short(candidate.preliminary.focus)+" focus DPS. Select it above to inspect the final checks.");
           }
           showMetrics(node,result,config,t,base,name);
           const table=node(result,"table","sa-stats");
@@ -299,7 +299,7 @@ export function mountOptimizer(host){
               const row=node(table,"tr",a===base?"sa-final":"");
               node(row,"td","",label);
               for(const x of [a[key],b[key]]){
-                const cell=node(row,"td","",fmt.format(x));
+                const cell=node(row,"td","",short(x));
                 cell.title=Math.round(x).toLocaleString("en");
               }
               const diff=b[key]-a[key];

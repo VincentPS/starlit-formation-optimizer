@@ -1,7 +1,7 @@
+import {short} from "./numbers.mjs";
 import {validation as live, WARMUP, WINDOW, dps, matches} from "./live-dps.mjs";
 
-const number=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:2});
-const fmt=x=>x==null?"—":number.format(x);
+const fmt=short;
 const pct=(x,y)=>x==null||y==null||!x?"—":(y>x?"+":"")+((y/x-1)*100).toFixed(1)+"%";
 const phaseLabel={before:"Before",ready:"Baseline ready",after:"After",done:"Results",invalid:"Stopped"};
 

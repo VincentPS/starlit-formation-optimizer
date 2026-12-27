@@ -1,3 +1,4 @@
+import {short} from "./numbers.mjs";
 const interval=300;
 
 // Starts the next challenge through the game's own start function, only after the
@@ -96,7 +97,6 @@ export function mountSealFarm(host){
  }
  const items=[["attack_up","Attack","#ff9d93"],["crit_rate_up","Crit chance","#84c9ff"],["crit_mult_up","Crit damage","#cda6ff"],["speed_up","Speed","#7ee6b0"]];
  const reasons={stopped:"Stopped",failed:"Seal not broken",done:"Finished",left:"Challenge left",stalled:"Stopped by the game"};
- const number=new Intl.NumberFormat("en",{notation:"compact",maximumFractionDigits:1});
 
  const row=document.createElement("div");row.className="sf-setup";
  begin.after(row);
@@ -138,7 +138,7 @@ export function mountSealFarm(host){
    document.getElementById("sa-encounter")?.toggleAttribute("hidden",true);
    title.textContent=(active?(climb?"Climbing":"Farming"):reasons[phase]||reasons.stopped)+" · Seal "+stage+" · "+wins+(limit?" / "+limit:"")+(wins===1&&!limit?" win":" wins");
    gains.textContent=got.length?"":"No essences yet";
-   for(const [id,,color] of got)add(gains,"span","","+"+number.format(gained[id])).style.color=color;
+   for(const [id,,color] of got)add(gains,"span","","+"+short(gained[id])).style.color=color;
    gains.title=got.map(([id,name])=>name+" essence +"+gained[id].toLocaleString("en")).join("\n");
    end.textContent=active?"Stop":"Close";
    end.title=active?"Stop farming. The current battle continues.":"";

@@ -9,7 +9,7 @@ using System.Windows.Forms;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
 partial class Launcher {
- const string Version="1.1";
+ const string Version="1.1.1";
  static string Store=Home, Roaming=Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
  static string Backups{get{return Path.Combine(Store,"Backups");}}
  static string Safe{get{return Path.Combine(Store,"safe-mode.txt");}}
