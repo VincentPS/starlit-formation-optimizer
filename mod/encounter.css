@@ -4,7 +4,7 @@
   box-sizing:border-box;color:#f6f7ff;font:600 14px/1.2 var(--ui-font,sans-serif);
   letter-spacing:normal;text-shadow:none;
 }
-#sa-encounter{display:flex;align-items:center;gap:6px;max-width:54%;position:relative;z-index:2;min-width:0}
+#sa-encounter{display:flex;align-items:center;gap:6px;max-width:66%;position:relative;z-index:2;min-width:0}
 #sa-encounter button,.es-menu button,.es-menu .es-filter{
   display:flex;align-items:center;justify-content:center;box-sizing:border-box;
   background:linear-gradient(110deg,#223149,#152039);color:inherit;
@@ -14,7 +14,7 @@
 }
 #sa-encounter button:not(:disabled):hover,.es-menu button:hover{border-color:#ffe19a;filter:brightness(1.13)}
 #sa-encounter button:focus-visible,.es-menu :focus-visible{outline:2px solid #ffe3a2;outline-offset:1px}
-#sa-encounter .es-select{justify-content:flex-start;padding:2px 6px 2px 3px;width:185px;min-width:0}
+#sa-encounter .es-select{justify-content:flex-start;padding:2px 6px 2px 3px;width:156px;min-width:0}
 #sa-encounter .es-select:disabled{opacity:1;cursor:default}
 #sa-encounter .es-run{background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);color:#241d49;border-color:#fff1cd;font-weight:800;min-width:76px}
 #sa-encounter:has(.es-select:disabled) .es-run{background:#562533;color:#ffe5df;border-color:#fd968c}
@@ -48,9 +48,9 @@
 .es-menu button.es-item:is(:hover,[aria-pressed=true]){background:#383d71;border-color:#898dc8}
 .es-menu .es-item[aria-pressed=true]::after{content:"✓";color:#ffdf92;margin-left:auto}
 @container(max-width:680px){
- #sa-encounter .es-caption{display:none}
+ #sa-encounter .es-switch{display:none}
  #sa-encounter .es-select{width:150px}
- #sa-encounter .es-repeat{padding:0 5px}
+ #sa-encounter .es-repeat{padding:0 6px;font-size:12px}
 }
 @container(max-width:530px){
  #sa-encounter .es-select .es-face,#sa-encounter .es-arrow{display:none}

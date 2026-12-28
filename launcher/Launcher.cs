@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using System.Drawing;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
-[assembly: AssemblyVersion("1.1.1.0")]
-[assembly: AssemblyInformationalVersion("1.1.1")]
+[assembly: AssemblyVersion("1.2.0.0")]
+[assembly: AssemblyInformationalVersion("1.2.0")]
 [assembly: AssemblyProduct("Formation Optimizer")]
 partial class Launcher {
  const string Title="Unofficial Formation Optimizer · Starlit Archive";

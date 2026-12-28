@@ -5,34 +5,41 @@ const interval=300;
 // The same synchronous action as Skip. A match is checked both before and
 // immediately after the action, never on a second click or an image comparison.
 export function createSearch(host,paint,schedule=setTimeout,clear=clearTimeout){
- let target="",repeat=false,timer=null,skips=0,phase="idle";
- const render=()=>paint({target,phase,skips,repeat});
+ let target="",repeat=false,reel=false,reelOnly=false,timer=null,skips=0,phase="idle";
+ const render=()=>paint({target,phase,skips,repeat,reel});
  function stop(reason="idle"){
    if(timer!==null)clear(timer);
-   timer=null;target="";phase=reason;render();
+   timer=null;target="";reel=false;phase=reason;render();
  }
  function tick(){
    timer=null;
    if(!target)return;
    try{
-     const s=host.state();
-     if(s.battleMode!=="normal"||s.challengeSelecting||s.endingOpen||host.special())return stop("special");
-     if(s.battlePhase==="result"){
+     const s=host.state(),shown=reel?host.reel():"miss";
+     if(s.battleMode!=="normal"||s.challengeSelecting||s.endingOpen||host.special()){
+       // Reel stays on during challenges and other special battles and continues afterwards.
+       if(!reel)return stop("special");
+       phase="paused";
+     }else if(s.battlePhase==="result"){
        phase=s.isResultPaused?"paused":"results";
      }else if(s.battlePhase!=="battle"||!s.currentEnemy||host.blocked()||host.button.disabled||s.battleHold>0){
        phase="paused";
-     }else if(target.has(s.currentEnemy.id)){
+     }else if(!reel&&target.has(s.currentEnemy.id)){
        if(!repeat)return stop("found");
        phase="fighting";
+     }else if(reel&&(shown==="fever"||shown!=="miss"&&(!target.size||target.has(s.currentEnemy.id)))){
+       // Only what the screen shows: the first two symbols, never the hidden result.
+       // With chosen opponents, both the opponent and the reel have to match.
+       phase={match:"reel",fever:"fever",spinning:"searching"}[shown]||"paused";
      }else{
-       if(!host.pool().some(u=>target.has(u.id)))return stop("unavailable");
+       if(target.size&&!host.pool().some(u=>target.has(u.id)))return stop("unavailable");
        const previous=s.currentEnemy;
        host.skip();
        const after=host.state();
-       if(after.battleMode!=="normal"||host.special())return stop("special");
-       if(!after.currentEnemy||previous===after.currentEnemy)return stop("stalled");
+       if(after.battleMode!=="normal"||host.special()){if(!reel)return stop("special")}
+       else if(!after.currentEnemy||previous===after.currentEnemy)return stop("stalled");
        skips++;
-       if(target.has(after.currentEnemy.id)){
+       if(!reel&&target.has(after.currentEnemy.id)){
          if(!repeat)return stop("found");
          phase="fighting";
        }else phase="searching";
@@ -43,15 +50,21 @@ export function createSearch(host,paint,schedule=setTimeout,clear=clearTimeout){
  }
  return {
    get active(){return !!target},
-   start(id,auto){
+   get reel(){return reel},
+   start(id,auto,withReel=false){
      if(!id||target)return;
      const ids=new Set(Array.isArray(id)?id:[id]);
-     if(!ids.size||ids.size>3||[...ids].some(x=>!x))return;
-     repeat=!!auto;skips=0;target=ids;tick();
+     if(!ids.size&&!withReel||ids.size>3||[...ids].some(x=>!x))return;
+     repeat=!!auto;reel=reelOnly=!!withReel;skips=0;target=ids;tick();
+   },
+   setReel(value){
+     reel=!!value;
+     if(!reel&&target&&reelOnly)stop("idle");
+     else render();
    },
    setRepeat(value){
      repeat=!!value;
-     if(!repeat&&target&&(phase==="fighting"||phase==="results"||target.has(host.state().currentEnemy?.id)))stop("idle");
+     if(!repeat&&!reel&&target&&(["fighting","results"].includes(phase)||target.has(host.state().currentEnemy?.id)))stop("idle");
      else render();
    },
    stop
@@ -78,6 +91,11 @@ export function mountEncounterSearch(host){
  add(repeat,"span","es-switch");add(repeat,"span","es-caption","Repeat");
  repeat.setAttribute("aria-label","Repeat search after each battle");
  repeat.title="After each match, let the battle finish and search again until Stop.";
+ const reel=add(bar,"button","es-repeat es-reel");
+ reel.setAttribute("role","switch");
+ add(reel,"span","es-switch");add(reel,"span","es-caption","Reel");
+ reel.setAttribute("aria-label","Look for a Lucky Reel match");
+ reel.title="While this is on, battles without a Lucky Reel match are skipped once the first two symbols are not a pair. With chosen opponents, it only plays battles that have both. Never skips during FEVER.";
  const popup=add(document.body,"div","es-menu");
  popup.popover="auto";popup.setAttribute("role","dialog");
  popup.setAttribute("aria-label","Choose opponent");
@@ -93,31 +111,35 @@ export function mountEncounterSearch(host){
  const faces=createFaceThumbs({cardOf:id=>({url:host.unit(id)?.fileUrl||""})});
  const saved=localStorage.getItem("saEncounterTargets")??localStorage.getItem("saEncounterTarget")??"";
  const selected=new Set(saved.split(",").filter(id=>id&&host.unit(id)).slice(0,3));
- let auto=false,items=[],last="";
- const names={idle:"Target",searching:"Searching",found:"Found",fighting:"In battle",results:"Results",paused:"Waiting",special:"Stopped",unavailable:"Unavailable",stalled:"Stopped"};
+ let auto=false,useReel=false,items=[],last="";
+ const names={idle:"Target",searching:"Searching",found:"Found",fighting:"In battle",reel:"Reel match",fever:"FEVER",results:"Results",paused:"Waiting",special:"Stopped",unavailable:"Unavailable",stalled:"Stopped"};
  const label=(el,u,detail)=>{
    const pic=add(el,"span","es-face",u?"":"✦");
    if(u)faces.dress(pic,u.id);
    const desc=add(el,"span","es-copy");
    add(desc,"small","",detail);add(desc,"strong","",u?.name||"Character");
  };
- function paint({target="",phase="idle",skips=0}={}){
+ function paint({target="",phase="idle",skips=0,reel:reelOn=false}={}){
+   useReel=reelOn;
    const ids=[...selected], enemy=host.state().currentEnemy?.id;
-   const match=(phase==="found"||phase==="fighting")&&selected.has(enemy);
+   const match=["found","fighting","reel"].includes(phase)&&selected.has(enemy);
    const u=host.unit(match?enemy:ids[0]);
-   const key=[phase,skips,ids.join(","),u?.name,auto].join("|");
+   const key=[phase,skips,ids.join(","),u?.name,auto,useReel].join("|");
    if(last===key)return;last=key;
    bar.dataset.phase=phase;
    choose.disabled=!!target;choose.replaceChildren();
    const text=ids.map(id=>host.unit(id)?.name||id).join(", ");
+   const reelOnly=useReel&&!ids.length;
    choose.title=text||"Select up to 3 characters";
    label(choose,u,(phase==="idle"?ids.length+" / 3 selected":names[phase])+(skips?" · "+skips:""));
+   if(reelOnly)choose.querySelector("strong").textContent="Lucky Reel";
    if(ids.length>1&&!match)choose.querySelector("strong").textContent=u.name+" +"+(ids.length-1);
    add(choose,"span","es-arrow","▾");
    run.textContent=target?"Stop":"Search";
    run.title=target?"Stop searching (Esc)":"Skip normal fights until any selected opponent appears.";
-   run.setAttribute("aria-label",run.textContent+" · "+(text||"Choose a character"));
+   run.setAttribute("aria-label",run.textContent+" · "+(text||(reelOnly?"Lucky Reel":"Choose a character")));
    repeat.setAttribute("aria-checked",String(auto));
+   reel.setAttribute("aria-checked",String(useReel));
  }
  const control=createSearch({...host,blocked:()=>isInputLocked()||host.blocked()},paint);
  function update(){
@@ -183,9 +205,13 @@ export function mountEncounterSearch(host){
    control.start([...selected],auto);
  };
  repeat.onclick=()=>{auto=!auto;control.setRepeat(auto)};
- host.button.addEventListener("click",()=>{if(control.active)control.stop()},true);
+ reel.onclick=()=>{
+   if(control.active)control.setReel(!control.reel);
+   else control.start([...selected],auto,true);
+ };
+ host.button.addEventListener("click",()=>{if(control.active&&!control.reel)control.stop()},true);
  window.addEventListener("keydown",event=>{
-   if(event.key==="Escape"&&control.active)control.stop();
+   if(event.key==="Escape"&&control.active&&!control.reel)control.stop();
  });
  window.addEventListener("pagehide",()=>control.stop(),{once:true});
 

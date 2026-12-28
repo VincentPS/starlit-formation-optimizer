@@ -63,3 +63,39 @@ console.log("PASS encounter search, repeat, consecutive matches, results, pause,
  a.c.stop();assert.equal(a.c.active,false);
 }
 console.log("PASS multi-target, third match, limit and repeat");
+{
+ // Lucky Reel: a standing rule. Waits for the second symbol, skips misses, plays out matches, never skips FEVER.
+ const reelFixture=()=>{
+  const a=fixture();a.view="spinning";a.host.reel=()=>a.view;a.count=0;
+  a.host.skip=()=>{a.count++;a.view="spinning";a.state.currentEnemy={id:"n"+a.count}};
+  return a;
+ };
+ let a=reelFixture();a.c.start([],false,true);assert.equal(a.c.active,true);assert.equal(a.last.reel,true);
+ a.tick();a.tick();assert.equal(a.count,0,"No skip before the second symbol");assert.equal(a.last.phase,"searching");
+ a.view="miss";a.tick();assert.equal(a.count,1);a.tick();assert.equal(a.count,1,"New battle spins first");
+ a.view="fever";a.tick();a.tick();assert.equal(a.count,1);assert.equal(a.last.phase,"fever");
+ a.view="none";a.tick();assert.equal(a.count,1);assert.equal(a.last.phase,"paused");
+ a.view="match";a.tick();a.tick();assert.equal(a.last.phase,"reel");assert.equal(a.count,1);
+ a.c.setRepeat(false);assert.equal(a.c.active,true,"Does not need Repeat");
+ a.state.battlePhase="result";a.tick();assert.equal(a.last.phase,"results");
+ a.state.battlePhase="battle";a.state.currentEnemy={id:"z"};a.view="miss";a.tick();assert.equal(a.count,2);
+ for(const mode of ["challenge","solo"]){
+  a.state.battleMode=mode;a.view="miss";a.tick();a.tick();assert.equal(a.count,2,"Never skips "+mode);assert.equal(a.last.phase,"paused");
+ }
+ a.state.battleMode="normal";a.view="miss";a.tick();assert.equal(a.count,3,"Continues afterwards");
+ a.c.setReel(false);assert.equal(a.c.active,false);a.tick();assert.equal(a.count,3);assert.equal(a.last.reel,false);
+ a=reelFixture();a.host.pool=()=>[{id:"t"}];a.c.start(["t"],false,true);
+ assert.equal(a.count,1,"Other opponents are skipped at once");
+ a.view="match";a.tick();assert.equal(a.count,2,"A reel match alone is not enough");
+ a.state.currentEnemy={id:"t"};a.view="spinning";a.tick();a.tick();assert.equal(a.count,2);assert.equal(a.last.phase,"searching");
+ a.view="miss";a.tick();assert.equal(a.count,3,"A chosen opponent alone is not enough");
+ a.state.currentEnemy={id:"t"};a.view="match";a.tick();a.tick();assert.equal(a.count,3);assert.equal(a.last.phase,"reel","Both match");
+ a.state.currentEnemy={id:"z"};a.view="fever";a.tick();assert.equal(a.count,3);assert.equal(a.last.phase,"fever");
+ a.c.stop();assert.equal(a.last.reel,false,"Stop turns Reel off");
+ a=reelFixture();a.host.pool=()=>[];a.c.start(["t"],false,true);assert.equal(a.last.phase,"unavailable");
+ a=reelFixture();a.host.skip=()=>{a.count++;a.state.currentEnemy={id:"n"+a.count}};
+ a.c.start(["t"],true);assert.equal(a.count,1);a.c.setReel(true);a.state.currentEnemy={id:"t"};a.tick();assert.equal(a.count,1,"Added to a running search");
+ a.c.setReel(false);assert.equal(a.c.active,true,"The search itself continues");a.tick();assert.equal(a.last.phase,"fighting");a.state.currentEnemy={id:"z"};a.tick();assert.equal(a.count,2);
+ a=reelFixture();a.c.start([],true,false);assert.equal(a.c.active,false);
+}
+console.log("PASS Lucky Reel: second symbol, misses, matches, FEVER, special battles and chosen opponents");

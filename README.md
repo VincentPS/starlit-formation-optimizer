@@ -16,7 +16,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.1.1 was checked against game version **1.1.3**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.2.0 was checked against game version **1.1.3**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -106,13 +106,14 @@ From seal 20 on, every win gives the same essences, so a higher seal isn't bette
 
 ### Opponent search
 
-Looking for certain characters to fight? The search skips battles until one of them shows up. You miss the rewards of the battles it skips.
+Looking for certain characters to fight, or for a Lucky Reel match? The search skips battles until it finds one. You miss the rewards of the battles it skips.
 
-<img src="docs/images/search.webp" width="700" alt="Combat screen with three numbered highlights: the opponent picker, Search and Repeat">
+<img src="docs/images/search.webp" width="700" alt="Combat screen with four numbered highlights: the opponent picker, Search, Repeat and Reel">
 
 1. Pick up to three opponents and click **Done**.
 2. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
 3. Turn on **Repeat** to search again after each battle.
+4. Turn on **Reel** to skip every battle without a Lucky Reel match. It starts right away and keeps going until you turn it off, so you don't need Search or Repeat. It waits for the first two symbols and skips when they aren't a pair. With chosen opponents, it only plays battles that have both the opponent and a match, which can take a while. Clear your choice to look for any match. FEVER battles are never skipped.
 
 ### Closing the game
 

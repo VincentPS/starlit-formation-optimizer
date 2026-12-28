@@ -1,4 +1,4 @@
-﻿Formation Optimizer 1.1.1 • Starlit Archive: Idle Collector
+﻿Formation Optimizer 1.2 • Starlit Archive: Idle Collector
 Free, unofficial Windows x64 sideloader and community mod. No developer support. Unsigned. Requires .NET Framework 4.8.
 Keep a separate copy of your saves before testing.
 
@@ -45,6 +45,16 @@ on the next normal battle. It starts off every session. Turning Repeat off
 during a match ends the loop. Normal result screens are never skipped.
 Skipped battles give up their remaining rewards. A match
 does not guarantee recruitment. No search restarts automatically on launch.
+Reel skips every normal battle without a Lucky Reel match. It starts as soon as
+you turn it on and continues until you turn it off or click Stop. Search and
+Repeat are not needed. It waits until the first two symbols have stopped.
+Without a pair there is no match, so the battle is skipped. With a match the
+battle is played out, because rewards come at the end. With chosen opponents,
+both have to match: the opponent and the reel. That is rare, so it can take
+several minutes. Clear the selection to look for any reel match. FEVER battles
+are never skipped. It waits during challenges and other special battles and
+continues afterwards. It starts off every session.
+About 1 in 11 normal battles has a match.
 
 STARTUP WINDOW
 The launcher centers on the last game monitor. The first launch and a
