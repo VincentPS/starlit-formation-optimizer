@@ -46,4 +46,6 @@ This unpacks the game's JavaScript to a temporary folder, removes it afterwards 
 
 ## Release checks
 
+After testing on a new game version, update the "mod tested on" badge and the version under "Before you start" in the README.
+
 Build in a clean checkout, run the tests and verify preparation against an installed copy. Confirm the ZIP contains only the launcher and player guide. Test normal startup, a formation preview and cancellation, pinboard preview, save backups, Safe Mode and uninstall on a disposable profile before calling a release stable. Compatibility can change with each game patch.

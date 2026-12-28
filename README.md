@@ -2,6 +2,8 @@
 
 [![Version](https://img.shields.io/github/v/release/VincentPS/starlit-formation-optimizer?label=version&color=d9a441)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Downloads](https://img.shields.io/github/downloads/VincentPS/starlit-formation-optimizer/total?label=downloads&color=8b7fd6)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Steam guide](https://img.shields.io/badge/Steam-guide-4c9fd8?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3864383992)
 
+[![Game version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fapi.steampowered.com%2FISteamNews%2FGetNewsForApp%2Fv2%2F%3Fappid%3D4433840%26count%3D30%26maxlength%3D1&search=%22title%22%3A%5Cs%2A%22Version+%28%5B0-9.%5D%2B%29+Update%22&replace=%241&label=game+version&color=4aa37c)](https://store.steampowered.com/news/app/4433840) [![Mod tested on](https://img.shields.io/badge/mod_tested_on-1.1.3-4aa37c)](#game-updates)
+
 Unofficial, free sideloader and mod for [Starlit Archive: Idle Collector](https://store.steampowered.com/app/4433840/) on Windows.
 
 It does two things:
@@ -20,6 +22,10 @@ It does two things:
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
+
+### Game updates
+
+The badges at the top show the latest game version and the version this mod was tested on. If they differ, the mod may still work. The launcher checks the game before it starts, and starts the original game if the mod no longer fits. Check [Releases](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) for a new version.
 
 ## Install
 
