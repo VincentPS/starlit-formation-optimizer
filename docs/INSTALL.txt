@@ -14,9 +14,9 @@ INSTALL OR UPDATE
    Steam profile. DPS estimates are simulations. Validate live is optional.
 
 AUTOMATIC UPDATES
-The launcher looks for a new version on GitHub when you start the game and
-installs it after you close the game. If a game update broke the mod, it
-installs the new version first and then starts the game. Downloads have to match
+The launcher looks for a new version on GitHub when you start the game, installs
+it and starts the game with it. On a slow connection it installs the update after
+you close the game. Downloads have to match
 the checksum on GitHub. The old version stays in the same folder as
 FormationOptimizer.previous.exe. Clear Automatic updates in the launcher to turn
 this off. GitHub sees your IP address. Nothing else about you is sent.

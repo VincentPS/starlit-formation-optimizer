@@ -29,6 +29,7 @@ partial class Launcher {
  static System.Version Current=Assembly.GetExecutingAssembly().GetName().Version;
  static Func<string,int,byte[]> fetch=Download;
  static Task<Update> updating;
+ static bool tried;
  sealed class Update{public System.Version Number;public string File,Hash,Error;}
 
  static byte[] Download(string url,int limit){
@@ -117,7 +118,7 @@ partial class Launcher {
  static void UpdateAfterExit(){
   try{
    var update=FinishedUpdate(3000);
-   if(update==null||update.File==null)return;
+   if(tried||update==null||update.File==null)return;
    var before=current;
    Report(3,"Installing version "+update.Number,"Almost done…");
    try{Install(update,Self,Thread.Sleep);}
@@ -129,14 +130,15 @@ partial class Launcher {
  static bool Outdated(string reason){
   return new[]{"Game interface has changed","Unsupported combat interface","Unsupported game version","Simulator changed","Steam API changed","Startup changed","Game has its own"}.Any(x=>reason.StartsWith(x,StringComparison.Ordinal));
  }
- // The mod could not be prepared, usually after a game update. Install a newer version and let it start the game.
- static Process ContinueInUpdate(string original,string[] args){
-  if(updating==null)return null;
-  Report(1,"Looking for an update","The mod could not be prepared");
+ // Installs a newer version, if there is one, and lets it start the game.
+ static Process ContinueInUpdate(string original,string[] args,int wait){
+  if(updating==null||tried)return null;
+  Report(0,"Looking for updates","This only takes a moment");
   try{
-   var update=FinishedUpdate(20000);
+   var update=FinishedUpdate(wait);
    if(update==null||update.File==null)return null;
-   Report(1,"Installing version "+update.Number,"The game starts right after this");
+   tried=true;
+   Report(0,"Installing version "+update.Number,"The game starts right after this");
    Install(update,Self,Thread.Sleep);
    try{return StartLauncher(Self,original,args);}
    catch{PutBack(Self,Path.ChangeExtension(Self,".previous.exe"),update);throw;}

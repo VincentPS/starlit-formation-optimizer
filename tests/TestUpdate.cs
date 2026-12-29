@@ -64,8 +64,10 @@ partial class Launcher {
    updating=Task.FromResult<Update>(null);Require(OutdatedMessage().Contains("no new version"),"None yet");
    updating=Task.FromResult(new Update{Error="offline"});Require(OutdatedMessage().Contains("Could not check"),"Offline");
    updating=Task.FromResult(new Update{Number=new System.Version("9.9.9"),Error="x"});Require(OutdatedMessage().Contains("9.9.9"),"Blocked");
-   Require(ContinueInUpdate("game",new string[0])==null,"No update, no restart");
+   Require(ContinueInUpdate("game",new string[0],0)==null,"No update, no restart");
    File.WriteAllText(UpdatesOff,"");StartUpdateCheck();Require(updating==null,"Switched off");File.Delete(UpdatesOff);
+   var slow=new TaskCompletionSource<Update>();updating=slow.Task;var clock=System.Diagnostics.Stopwatch.StartNew();
+   Require(ContinueInUpdate("game",new string[0],300)==null&&clock.ElapsedMilliseconds<2000&&!tried,"A slow check does not hold up the game");
    fetch=(u,limit)=>{throw new System.Net.WebException("offline");};StartUpdateCheck();Require(FinishedUpdate(5000).Error=="offline","Offline check");
    Current=new System.Version("1.2.3.0");
    Require(!FirstStart(false)&&FirstStart(true),"New and existing players");

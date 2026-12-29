@@ -401,9 +401,12 @@ partial class Launcher {
     Log("Startup window shown on "+Screen.FromHandle(window.Handle).DeviceName+"; target="+target.DeviceName);
     try{
      StartUpdateCheck();
+     // A new version goes first, so nobody has to start twice. A slow connection does not hold up the game.
+     child=await Task.Run(()=>Running()?null:ContinueInUpdate(original,args,2500));
+     if(child!=null){replaced=true;return;}
      selected=await Task.Run(()=>PrepareLaunch(original));
      if(fallbackMessage!=null){
-      child=await Task.Run(()=>ContinueInUpdate(original,args));
+      child=await Task.Run(()=>ContinueInUpdate(original,args,20000));
       if(child!=null){replaced=true;return;}
       if(Outdated(fallbackMessage))fallbackMessage=OutdatedMessage();
       MessageBox.Show(window,"Optimizer unavailable. The original game will start.\n\n"+fallbackMessage,Title,MessageBoxButtons.OK,MessageBoxIcon.Warning);

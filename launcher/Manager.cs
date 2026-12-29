@@ -35,7 +35,7 @@ partial class Launcher {
    catch(Exception e){MessageBox.Show(e.Message,Title);}
   };
   f.Controls.Add(safe);
-  var updates=new CheckBox{Left=20,Top=222,Width=610,Height=26,Checked=!File.Exists(UpdatesOff),Text="Automatic updates   ·   Install new versions from GitHub after you play"};
+  var updates=new CheckBox{Left=20,Top=222,Width=610,Height=26,Checked=!File.Exists(UpdatesOff),Text="Automatic updates   ·   Install new versions from GitHub when you start the game"};
   updates.CheckedChanged+=(sender,eventArgs)=>{
    try{if(!updates.Checked)File.WriteAllText(UpdatesOff,Version);else if(File.Exists(UpdatesOff))File.Delete(UpdatesOff);}
    catch(Exception e){MessageBox.Show(e.Message,Title);}
