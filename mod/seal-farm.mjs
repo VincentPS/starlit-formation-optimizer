@@ -95,7 +95,7 @@ export function mountSealFarm(host){
  const go=add(row,"button","sf-go","Auto climb");
  go.title="Start with the selected seal and move on to the next one after every win. Stops when a seal holds.";
 
- const bar=document.createElement("div");bar.id="sa-farm";bar.hidden=true;
+ const bar=document.createElement("div");bar.id="sa-farm";bar.className="sf-bar";bar.hidden=true;
  anchor.before(bar);
  const copy=add(bar,"div","sf-copy"),title=add(copy,"small",""),gains=add(copy,"strong","");
  const end=add(bar,"button","sf-stop","Stop");
@@ -106,6 +106,7 @@ export function mountSealFarm(host){
    if(key===last)return;last=key;
    bar.hidden=false;bar.dataset.phase=active?phase:"ended";
    document.getElementById("sa-encounter")?.toggleAttribute("hidden",true);
+   document.getElementById("sa-solo")?.toggleAttribute("hidden",true);
    title.textContent=(active?"Climbing":reasons[phase]||reasons.stopped)+" · Seal "+stage+" · "+wins+(wins===1?" win":" wins");
    gains.textContent=got.length?"":"No essences yet";
    for(const [id,,color] of got)add(gains,"span","","+"+short(gained[id])).style.color=color;

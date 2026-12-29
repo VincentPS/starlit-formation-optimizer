@@ -31,6 +31,16 @@ Apply build uses the game's normal save flow. Undo build is available in
 Builder for the last unchanged layout during this session. End live validation
 before changing pins. Scores are estimates and may differ from live combat.
 
+AUTO ANGELS (SOLO)
+Open the details of any character, click the Angel slot, choose Solo and click
+Auto Angels (Solo). Characters fight the Satellite Angels alone, one after another,
+starting with whoever gets furthest according to the game's own estimate. A
+character who gets a stronger angel goes again if she can beat more. It stops
+when 30 characters have beaten all Angels, because the game's own Challenge with
+everyone button unlocks then, or when nobody can beat more. With a lot of
+characters that can take more than an hour. Normal battles, drops and recruits
+pause meanwhile. It never starts on launch.
+
 SEAL CLIMB
 Open Challenge during battle results, select a seal and click Auto climb.
 It moves to the next seal after every win and stops when a seal holds.
