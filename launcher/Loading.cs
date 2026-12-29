@@ -332,7 +332,7 @@ partial class Launcher {
   skipCleanup=program==original||result!=0;
   Report(0,"Waiting for the game to close","Checking remaining game processes…");
   var clock=Stopwatch.StartNew();
-  var work=Task.Run(()=>FinishSession(program,Running,System.Threading.Thread.Sleep));
+  var work=Task.Run(()=>{FinishSession(program,Running,System.Threading.Thread.Sleep);UpdateAfterExit();});
   try{
    using(var window=new LoadingWindow(original,clock))
    using(var check=new Timer{Interval=40}){
@@ -386,8 +386,10 @@ partial class Launcher {
   if(backupFailed)MessageBox.Show("Could not back up this session. Check launcher diagnostics.",Title);
  }
  // Only the interactive Steam entry point opens a window. The worker owns all file I/O.
+ static bool replaced;
  static Process LaunchWithProgress(string original,string[] args,out string program){
   Report(0,"Checking save backups","Keeping the latest ten snapshots per profile");
+  bool used=System.IO.File.Exists(LogPath);
   string selected=original;
   Exception failure=null;
   Process child=null;
@@ -398,17 +400,24 @@ partial class Launcher {
    window.Shown+=async (sender,ev)=>{
     Log("Startup window shown on "+Screen.FromHandle(window.Handle).DeviceName+"; target="+target.DeviceName);
     try{
+     StartUpdateCheck();
      selected=await Task.Run(()=>PrepareLaunch(original));
-     if(fallbackMessage!=null)
-      MessageBox.Show(window,"Optimizer unavailable. The original game will start.\n"+fallbackMessage,Title,MessageBoxButtons.OK,MessageBoxIcon.Warning);
+     if(fallbackMessage!=null){
+      child=await Task.Run(()=>ContinueInUpdate(original,args));
+      if(child!=null){replaced=true;return;}
+      if(Outdated(fallbackMessage))fallbackMessage=OutdatedMessage();
+      MessageBox.Show(window,"Optimizer unavailable. The original game will start.\n\n"+fallbackMessage,Title,MessageBoxButtons.OK,MessageBoxIcon.Warning);
+     }
      var start=new ProcessStartInfo(selected,string.Join(" ",Array.ConvertAll(args,Quote))){
        WorkingDirectory=System.IO.Path.GetDirectoryName(selected),UseShellExecute=false};
      bool vanilla=selected==original;
      Report(3,vanilla?"Starting the original game":"Starting Starlit Archive",vanilla?"The optimizer is disabled.":"Waiting for the game window…");
      window.Refresh();
      Log(Version+" starting "+(vanilla?"original":"mod "+System.IO.Path.GetFileName(start.WorkingDirectory)));
+     if(!vanilla&&FirstStart(used))start.EnvironmentVariables["FORMATION_OPTIMIZER_UPDATED"]=Version;
      try{child=Process.Start(start);}
      catch{if(!vanilla)System.IO.File.WriteAllText(Safe,"Launch error");throw;}
+     if(!vanilla)System.IO.File.WriteAllText(LastVersion,Version);
      // Let the game take focus immediately. Never hold a user at a fixed delay.
      var watch=Stopwatch.StartNew();
      try{

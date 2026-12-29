@@ -37,4 +37,4 @@ Before anything is copied, the launcher checks the hashes of the scripts it patc
 
 The launcher stops if the pre-launch backup fails. If preparation fails, it reports the error and offers the original game after acknowledgement. An abnormal modded exit enables Safe Mode for the next launch. Successful preparation cannot detect every possible runtime incompatibility.
 
-The mod performs its optimization locally. Steam and the game retain their own network behavior. The launcher keeps local diagnostics. Review and redact personal paths, account IDs and save information before sharing individual error messages.
+The mod performs its optimization locally. Steam and the game retain their own network behavior. The launcher contacts GitHub to look for a new version, unless **Automatic updates** is off. It only accepts a newer version from this project's releases that matches the SHA-256 checksum GitHub lists, renames the old launcher to `FormationOptimizer.previous.exe` and puts it back if the new file disappears. The launcher keeps local diagnostics. Review and redact personal paths, account IDs and save information before sharing individual error messages.

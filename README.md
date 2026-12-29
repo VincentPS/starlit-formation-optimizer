@@ -18,14 +18,14 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.2.1 was checked against game version **1.2.0**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.2.2 was checked against game version **1.2.0**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
 
 ### Game updates
 
-The badges at the top show the latest game version and the version this mod was tested on. If they differ, the mod may still work. The launcher checks the game before it starts, and starts the original game if the mod no longer fits. Check [Releases](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) for a new version.
+The badges at the top show the latest game version and the version this mod was tested on. If they differ, the mod may still work. The launcher checks the game before it starts, and starts the original game if the mod no longer fits. If a new version of the mod is already out, it installs that first.
 
 ## Install
 
@@ -41,7 +41,15 @@ The badges at the top show the latest game version and the version this mod was 
 5. Close the launcher window and press **Play** in Steam.
 6. Open **Formation** in the game. If you see **Deep Optimize** there, it works. It isn't available for raid formations.
 
-**Updating the mod:** close the game, download the new version and replace the old launcher in the same folder. You don't have to change the launch option. Steam keeps updating the game itself.
+### Updates
+
+From version 1.2.2, the launcher updates itself. It looks for a new version on GitHub when you start the game and installs it after you close the game. The game shows a short note the next time you play.
+
+- The download has to match the checksum on GitHub. Your old version stays in the same folder as `FormationOptimizer.previous.exe`.
+- To turn this off, open the launcher and clear **Automatic updates**.
+- GitHub sees your IP address, like any website you visit. The launcher doesn't send your save or anything about you.
+
+To update from 1.2.1 or older, or by hand: close the game, download the new version and replace the old launcher in the same folder. You don't have to change the launch option.
 
 ## How to use
 
@@ -117,7 +125,7 @@ Looking for certain characters to fight, or for a Lucky Reel match? The search s
 1. Pick up to three opponents and click **Done**.
 2. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
 3. Turn on **Repeat** to search again after each battle.
-4. Turn on **Reel** to skip every battle without a Lucky Reel match. It starts right away and keeps going until you turn it off, so you don't need Search or Repeat. It waits for the first two symbols and skips when they aren't a pair. With chosen opponents, it only plays battles that have both the opponent and a match, which can take a while. Clear your choice to look for any match. FEVER battles are never skipped.
+4. Turn on **Reel** to skip every battle without a Lucky Reel match. It starts right away and keeps going until you turn it off, so you don't need Search or Repeat. It waits for the first two symbols and skips when they aren't a pair. With chosen opponents, it only plays battles that have both the opponent and a match, which can take a while. Clear your choice to look for any match. It also works during FEVER: skipping doesn't use up a round, but FEVER takes longer.
 
 ### Closing the game
 
@@ -130,7 +138,7 @@ When you quit, the launcher backs up your save again if it changed and removes o
 | Problem | Try this |
 | --- | --- |
 | Steam can't find the launcher | Clear Launch Options, open the launcher and copy the line again. |
-| The game starts without the mod | Open the launcher and check that **Safe Mode** is off. If a game update broke the mod, check Releases for a new version. |
+| The game starts without the mod | Open the launcher and check that **Safe Mode** is off. If a game update broke the mod, wait for a new version. The launcher installs it by itself. |
 | Your antivirus removes the launcher | Some antivirus programs, such as Avast (`IDP.Generic`), warn about it because it isn't digitally signed and starts a changed copy of the game. Only use the download from this page. If you trust it, restore the file and add an exception for `FormationOptimizer.exe` only. Leave your antivirus on. |
 | Starting seems stuck | Look at the progress window, or open the launcher and click **Open diagnostics**. |
 | Not enough space | Close the game and click **Clear game copies**. |

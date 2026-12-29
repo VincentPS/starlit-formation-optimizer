@@ -7,4 +7,5 @@ tests = Path(__file__).resolve().parent
 for path in sorted(tests.glob("test-*.mjs")):
     if path.name != "test-pins.mjs":
         subprocess.run(["node", path], check=True)
-subprocess.run([sys.executable, tests / "test-rc.py"], check=True)
+for name in ("test-rc.py", "test-update.py"):
+    subprocess.run([sys.executable, tests / name], check=True)

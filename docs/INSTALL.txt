@@ -13,6 +13,14 @@ INSTALL OR UPDATE
 4. Open the regular Formation Board (raid formations are excluded). Select a focus and a mode, then Deep Optimize. Preview changes the draft. Use this formation saves to the actual
    Steam profile. DPS estimates are simulations. Validate live is optional.
 
+AUTOMATIC UPDATES
+The launcher looks for a new version on GitHub when you start the game and
+installs it after you close the game. If a game update broke the mod, it
+installs the new version first and then starts the game. Downloads have to match
+the checksum on GitHub. The old version stays in the same folder as
+FormationOptimizer.previous.exe. Clear Automatic updates in the launcher to turn
+this off. GitHub sees your IP address. Nothing else about you is sent.
+
 PINBOARD BUILDER
 Open Pinboard > Builder. Pick one board or all unlocked boards. Fill empty
 slots only keeps existing placements. Rebuild redistributes available pins
@@ -49,9 +57,10 @@ Repeat are not needed. It waits until the first two symbols have stopped.
 Without a pair there is no match, so the battle is skipped. With a match the
 battle is played out, because rewards come at the end. With chosen opponents,
 both have to match: the opponent and the reel. That is rare, so it can take
-several minutes. Clear the selection to look for any reel match. FEVER battles
-are never skipped. It waits during challenges and other special battles and
-continues afterwards. It starts off every session.
+several minutes. Clear the selection to look for any reel match. Reel also
+works during FEVER: skipping doesn't use up a round, but FEVER takes longer.
+It waits during challenges and other special battles and continues afterwards.
+It starts off every session.
 About 1 in 11 normal battles has a match.
 
 STARTUP WINDOW

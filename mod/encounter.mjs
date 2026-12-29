@@ -27,10 +27,11 @@ export function createSearch(host,paint,schedule=setTimeout,clear=clearTimeout){
      }else if(!reel&&target.has(s.currentEnemy.id)){
        if(!repeat)return stop("found");
        phase="fighting";
-     }else if(reel&&(shown==="fever"||shown!=="miss"&&(!target.size||target.has(s.currentEnemy.id)))){
+     }else if(reel&&shown!=="miss"&&(!target.size||target.has(s.currentEnemy.id))){
        // Only what the screen shows: the first two symbols, never the hidden result.
        // With chosen opponents, both the opponent and the reel have to match.
-       phase={match:"reel",fever:"fever",spinning:"searching"}[shown]||"paused";
+       // The same goes for FEVER: only a battle that is played out uses up a round.
+       phase={match:"reel",spinning:"searching"}[shown]||"paused";
      }else{
        if(target.size&&!host.pool().some(u=>target.has(u.id)))return stop("unavailable");
        const previous=s.currentEnemy;
@@ -95,7 +96,7 @@ export function mountEncounterSearch(host){
  reel.setAttribute("role","switch");
  add(reel,"span","es-switch");add(reel,"span","es-caption","Reel");
  reel.setAttribute("aria-label","Look for a Lucky Reel match");
- reel.title="While this is on, battles without a Lucky Reel match are skipped once the first two symbols are not a pair. With chosen opponents, it only plays battles that have both. Never skips during FEVER.";
+ reel.title="While this is on, battles without a Lucky Reel match are skipped once the first two symbols are not a pair. With chosen opponents, it only plays battles that have both. Also works during FEVER: skipping doesn't use up a round, but FEVER takes longer.";
  const popup=add(document.body,"div","es-menu");
  popup.popover="auto";popup.setAttribute("role","dialog");
  popup.setAttribute("aria-label","Choose opponent");
@@ -112,7 +113,7 @@ export function mountEncounterSearch(host){
  const saved=localStorage.getItem("saEncounterTargets")??localStorage.getItem("saEncounterTarget")??"";
  const selected=new Set(saved.split(",").filter(id=>id&&host.unit(id)).slice(0,3));
  let auto=false,useReel=false,items=[],last="";
- const names={idle:"Target",searching:"Searching",found:"Found",fighting:"In battle",reel:"Reel match",fever:"FEVER",results:"Results",paused:"Waiting",special:"Stopped",unavailable:"Unavailable",stalled:"Stopped"};
+ const names={idle:"Target",searching:"Searching",found:"Found",fighting:"In battle",reel:"Reel match",results:"Results",paused:"Waiting",special:"Stopped",unavailable:"Unavailable",stalled:"Stopped"};
  const label=(el,u,detail)=>{
    const pic=add(el,"span","es-face",u?"":"✦");
    if(u)faces.dress(pic,u.id);

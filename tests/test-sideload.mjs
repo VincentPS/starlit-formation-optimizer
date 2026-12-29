@@ -27,10 +27,21 @@ try{
  assert.deepEqual(ask(url("data/bgm/song.ogg")),{path:join(steam,"data/bgm/song.ogg")});
  assert.ok(ask("file:///%2F").error<0);
  assert.deepEqual(exits,[]);
+ // The note after an update: once, in the game window only, and only for a real version number.
+ const again=value=>{
+  delete require.cache[join(local,"sideload.js")];process.env.FORMATION_OPTIMIZER_UPDATED=value;
+  let created=null;electron.app.on=(name,handler)=>{assert.equal(name,"web-contents-created");created=handler};
+  require(join(local,"sideload.js"));delete process.env.FORMATION_OPTIMIZER_UPDATED;return created;
+ };
+ assert.equal(again('1.2.3");alert("'),null);assert.equal(again(""),null);
+ const created=again("1.2.3"),ran=[];
+ for(const page of ["splash.html","renderer/index.html","renderer/index.html"])
+  created({},{getURL:()=>url("src/"+page),executeJavaScript:code=>{ran.push(code);return Promise.resolve()},on:(name,handler)=>{assert.equal(name,"did-finish-load");handler()}});
+ assert.equal(ran.length,1);assert.ok(ran[0].includes('m.show("1.2.3")'));
  delete require.cache[join(local,"sideload.js")];delete require.cache[join(steam,"main.js")];
  globalThis.started="";electron.protocol={};
  const log=console.error;console.error=()=>{};
  require(join(local,"sideload.js"));console.error=log;
  assert.deepEqual([globalThis.started,exits],["",[1]]);
- console.log("PASS sideload: patched files, Steam files, queries, bad addresses and unsupported Electron");
+ console.log("PASS sideload: patched files, Steam files, queries, bad addresses and unsupported Electron, note after an update");
 }finally{Module._load=load;rmSync(root,{recursive:true,force:true})}

@@ -17,7 +17,7 @@ partial class Launcher {
   };
   var status=new Label{Top=0,Left=0,Width=650,Height=52,BackColor=Color.FromArgb(29,31,71),ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft};
   f.Controls.Add(status);
-  var safe=new CheckBox{Left=20,Top=207,Width=610,Height=28,Checked=File.Exists(Safe),Text="Safe Mode   ·   Start the original game on the next Steam launch"};
+  var safe=new CheckBox{Left=20,Top=196,Width=610,Height=26,Checked=File.Exists(Safe),Text="Safe Mode   ·   Start the original game on the next Steam launch"};
   Action refresh=()=>status.Text="     "+Version+"     |     "+(File.Exists(Safe)?"Safe Mode":"Optimizer enabled")+"     |     "+Directory.GetDirectories(Store).Count(Owned)+" game copies     |     "+(Running()?"Game running":"Game closed");
   refresh();
   label("In Steam, open Starlit Archive → Properties → General → Launch Options.\nKeep a copy of existing options. Paste this line and start with Play.",66);
@@ -35,6 +35,12 @@ partial class Launcher {
    catch(Exception e){MessageBox.Show(e.Message,Title);}
   };
   f.Controls.Add(safe);
+  var updates=new CheckBox{Left=20,Top=222,Width=610,Height=26,Checked=!File.Exists(UpdatesOff),Text="Automatic updates   ·   Install new versions from GitHub after you play"};
+  updates.CheckedChanged+=(sender,eventArgs)=>{
+   try{if(!updates.Checked)File.WriteAllText(UpdatesOff,Version);else if(File.Exists(UpdatesOff))File.Delete(UpdatesOff);}
+   catch(Exception e){MessageBox.Show(e.Message,Title);}
+  };
+  f.Controls.Add(updates);
   label("Save protection   ·   Keeps the last ten changed snapshots per profile.\nRestore only while the game and Steam are closed.",250);
   add("Back up now",20,300,()=>{Require(!Running(),"Close the game first.");Require(Profiles().Any(),"No save found.");BackupAll();MessageBox.Show("Current profiles are backed up.",Title);});
   add("Browse backups",228,300,()=>{Directory.CreateDirectory(Backups);Process.Start("explorer.exe",Quote(Backups));});
@@ -80,6 +86,8 @@ partial class Launcher {
   string program;
   int result;
   using(var child=LaunchWithProgress(original,args.Skip(1).ToArray(),out program)){
+   // A newer launcher has taken over, including the backup afterwards.
+   if(replaced){child.WaitForExit();return child.ExitCode;}
    TrackGameUntilExit(child);result=child.ExitCode;
   }
   Log("Exit "+result);

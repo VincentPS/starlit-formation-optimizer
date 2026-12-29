@@ -11,7 +11,7 @@ RESOURCES = """
 optimizer-ui.mjs optimizer.mjs live-ui.mjs live-dps.mjs optimizer.css
 achievements.mjs goals.mjs goal-ui.mjs goals.css encounter.mjs encounter.css
 pin-builder.mjs pin-plan.mjs pin-builder.css sideload.js
-seal-farm.mjs seal-farm.css numbers.mjs
+seal-farm.mjs seal-farm.css numbers.mjs update-note.mjs
 """.split()
 
 
@@ -26,8 +26,9 @@ def main():
     subprocess.run([
         compiler, "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
         "/r:System.Web.Extensions.dll", "/r:System.Windows.Forms.dll", "/r:System.Drawing.dll",
+        "/r:System.IO.Compression.dll",
         "/out:" + str(exe), *[f"/resource:{p},{p.name}" for p in inputs],
-        *[ROOT / "launcher" / (name + ".cs") for name in ("Launcher", "Loading", "Manager", "Protection")],
+        *[ROOT / "launcher" / (name + ".cs") for name in ("Launcher", "Loading", "Manager", "Protection", "Update")],
     ], cwd=ROOT, check=True)
     archive = DIST / "FormationOptimizer-Windows-x64.zip"
     with zipfile.ZipFile(archive, "w", zipfile.ZIP_DEFLATED) as z:

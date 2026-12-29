@@ -14,6 +14,16 @@ function serve(request,done){
   done({path:replacements.get(file.toLowerCase())||file});
 }
 
+function noteUpdate(version){
+  let shown=false;
+  app.on("web-contents-created",(event,contents)=>contents.on("did-finish-load",()=>{
+    if(shown||!/\/renderer\/index\.html(?:[?#]|$)/.test(contents.getURL()))return;
+    shown=true;
+    contents.executeJavaScript(`import(new URL("ui/update-note.mjs",location.href).href).then(m=>{m.show(${JSON.stringify(version)})})`)
+      .catch(error=>console.warn("Update note:",error.message));
+  }));
+}
+
 if(!protocol.interceptFileProtocol){
   console.error("This game version cannot load the mod.");
   app.exit(1);
@@ -22,5 +32,8 @@ if(!protocol.interceptFileProtocol){
   app.whenReady().then(()=>{
     if(!protocol.interceptFileProtocol("file",serve))app.exit(1);
   });
+  // Set by the launcher on the first start of a new version.
+  const updated=process.env.FORMATION_OPTIMIZER_UPDATED||"";
+  if(/^\d+\.\d+\.\d+$/.test(updated))noteUpdate(updated);
   require(path.join(archive,"main.js"));
 }
