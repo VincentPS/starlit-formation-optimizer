@@ -5,16 +5,16 @@
       "function formationEstimator(state,seconds,{getBaseStats:getBaseStats,getRowBonuses:getRowBonuses,saProbe:saProbe"
     ],
     [
-      "const positions=new Map(units.map(unit=>[unit.position,unit]));",
-      "const positions=new Map(units.map(unit=>[unit.position,unit]));if(saProbe){const target=units.find(u=>u.id===saProbe.id);if(target)target.saProbe=saProbe;saProbe.attach(units,FORMATION_WARMUP_SECONDS)}"
+      "const positions=cellsOf(units);",
+      "const positions=cellsOf(units);if(saProbe){const target=units.find(u=>u.id===saProbe.id);if(target)target.saProbe=units.saProbe=saProbe;saProbe.attach(units,FORMATION_WARMUP_SECONDS)}"
     ],
     [
-      "bringUpToDate(unit);unit.atkGauge+=unit.currentSpeed/1e3;",
-      "bringUpToDate(unit);unit.atkGauge+=unit.currentSpeed/1e3;unit.saProbe?.observe(unit,clock);"
+      "bringUpToDate(unit);unit.atkGauge+=unit.currentSpeed/1e3*(unit.nightTempo||1);",
+      "bringUpToDate(unit);unit.atkGauge+=unit.currentSpeed/1e3*(unit.nightTempo||1);unit.saProbe?.observe(unit,clock);"
     ],
     [
-      "const own=rollEquipmentAttackBatch(unit,count,luck,clock).damage;",
-      "const own=rollEquipmentAttackBatch(unit,count,luck,clock).damage;unit.saProbe?.damage(own,clock);"
+      "const{damage:own,given:given}=rollEquipmentAttackBatch(unit,count,luck,clock);",
+      "const{damage:own,given:given}=rollEquipmentAttackBatch(unit,count,luck,clock);unit.saProbe?.damage(own,clock);if(units.saProbe&&given)for(const[id,back]of given)if(String(id)===String(units.saProbe.id))units.saProbe.damage(back,clock);"
     ],
     [
       "if(second>FORMATION_WARMUP_SECONDS)total+=damage/samples;yield",

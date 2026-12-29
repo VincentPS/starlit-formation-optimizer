@@ -11,9 +11,13 @@ using System.Windows.Forms;
 using System.Drawing;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
-[assembly: AssemblyVersion("1.2.0.0")]
-[assembly: AssemblyInformationalVersion("1.2.0")]
+[assembly: AssemblyVersion("1.2.1.0")]
+[assembly: AssemblyInformationalVersion("1.2.1")]
 [assembly: AssemblyProduct("Formation Optimizer")]
+[assembly: AssemblyTitle("Formation Optimizer launcher")]
+[assembly: AssemblyDescription("Unofficial mod launcher for Starlit Archive: Idle Collector. https://github.com/VincentPS/starlit-formation-optimizer")]
+[assembly: AssemblyCompany("VincentPS")]
+[assembly: AssemblyCopyright("Unofficial fan project. Not affiliated with Prismaiden.")]
 partial class Launcher {
  const string Title="Unofficial Formation Optimizer · Starlit Archive";
  const string Game="Starlit Archive Idle Collector.exe";

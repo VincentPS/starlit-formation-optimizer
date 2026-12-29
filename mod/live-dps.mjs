@@ -4,6 +4,7 @@ function sample(){
   return {warm:0,seconds:0,team:0,focus:0};
 }
 export function matches(plan,units){
+  units=units.filter(u=>!u.host);
   if(!plan||units.length!==plan.cells.filter(Boolean).length)return false;
   return units.every(u=>plan.cells[u.position]===u.id &&
     (plan.elements[u.id]??u.element)===u.element);

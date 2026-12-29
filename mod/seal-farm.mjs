@@ -4,9 +4,9 @@ const interval=300;
 // Starts the next challenge through the game's own start function, only after the
 // previous result is in. Battles, rewards and saves are all left to the game.
 export function createFarm(host,paint,schedule=setTimeout,clear=clearTimeout){
- let active=false,timer=null,phase="idle",stage=0,climb=false,limit=0;
+ let active=false,timer=null,phase="idle",stage=0;
  let run="",tries=0,wins=0,resume=false,gained={};
- const render=()=>paint({active,phase,stage,climb,limit,wins,gained});
+ const render=()=>paint({active,phase,stage,wins,gained});
  function stop(reason="stopped"){
    if(timer!==null)clear(timer);
    timer=null;active=false;phase=reason;render();
@@ -45,11 +45,10 @@ export function createFarm(host,paint,schedule=setTimeout,clear=clearTimeout){
  // Counts a result once and picks the next seal. Returns true when the farm is over.
  function finish(result){
    count(result);
-   if(!result.defeated){
-     if(!climb||stage<=1){stop("failed");return true}
-     climb=false;stage--;
-   }else if(limit&&wins>=limit){stop("done");return true}
-   else if(climb)stage=Math.min(stage+1,host.unlocked());
+   // Only the first win on a seal gives essences, so there is nothing to gain by repeating one.
+   const end=!result.defeated?"failed":stage>=host.unlocked()?"top":"";
+   if(end){stop(end);return true}
+   stage++;
    return false;
  }
  function tick(){
@@ -64,10 +63,10 @@ export function createFarm(host,paint,schedule=setTimeout,clear=clearTimeout){
  return {
    get active(){return active},
    // The first challenge has already been started by the game's own button.
-   start(options){
+   start(){
      const s=host.state();
      if(active||s.battleMode!=="challenge"||!s.challengeRun||s.challengeRun.result)return false;
-     active=true;climb=!!options.climb;limit=options.limit||0;
+     active=true;
      stage=s.challengeRun.stage.id;run=s.challengeRun.id;
      tries=wins=0;resume=false;gained={};phase="fighting";
      render();timer=schedule(tick,interval);
@@ -75,13 +74,6 @@ export function createFarm(host,paint,schedule=setTimeout,clear=clearTimeout){
    },
    stop
  };
-}
-
-// Empty means no limit.
-export function parseLimit(value){
- const text=String(value).trim();
- if(!text)return 0;
- return /^\d{1,6}$/.test(text)&&+text>0?+text:null;
 }
 
 export function mountSealFarm(host){
@@ -96,61 +88,36 @@ export function mountSealFarm(host){
    parent.append(n);return n;
  }
  const items=[["attack_up","Attack","#ff9d93"],["crit_rate_up","Crit chance","#84c9ff"],["crit_mult_up","Crit damage","#cda6ff"],["speed_up","Speed","#7ee6b0"]];
- const reasons={stopped:"Stopped",failed:"Seal not broken",done:"Finished",left:"Challenge left",stalled:"Stopped by the game"};
+ const reasons={stopped:"Stopped",failed:"Seal not broken",top:"Last seal reached",left:"Challenge left",stalled:"Stopped by the game"};
 
  const row=document.createElement("div");row.className="sf-setup";
  begin.after(row);
- const modes=add(row,"div","sf-modes");modes.setAttribute("role","group");modes.setAttribute("aria-label","Farm mode");
- const repeat=add(modes,"button","","Repeat"),climb=add(modes,"button","","Climb");
- repeat.title="Break the selected seal again and again. Stops if it holds.";
- climb.title="Move on to the next seal after every win. If one holds, go back one seal and farm that.";
- const field=add(row,"label","sf-runs","Wins");
- const runs=add(field,"input","");
- runs.inputMode="numeric";runs.placeholder="∞";runs.maxLength=6;
- runs.title="Stop after this many wins. Leave empty to keep going.";
- const go=add(row,"button","sf-go","Auto farm");
- let mode=localStorage.getItem("saFarmMode")==="climb"?"climb":"repeat";
- runs.value=localStorage.getItem("saFarmWins")||"";
- function choose(value){
-   mode=value;localStorage.setItem("saFarmMode",value);
-   repeat.setAttribute("aria-pressed",String(value==="repeat"));
-   climb.setAttribute("aria-pressed",String(value==="climb"));
- }
- repeat.onclick=()=>choose("repeat");climb.onclick=()=>choose("climb");choose(mode);
- runs.oninput=()=>runs.setCustomValidity("");
- // The dialog uses the arrow keys to change seals.
- runs.onkeydown=event=>{
-   event.stopPropagation();
-   if(event.key==="Enter"){event.preventDefault();go.click()}
-   if(event.key==="Escape")begin.focus();
- };
+ const go=add(row,"button","sf-go","Auto climb");
+ go.title="Start with the selected seal and move on to the next one after every win. Stops when a seal holds.";
 
  const bar=document.createElement("div");bar.id="sa-farm";bar.hidden=true;
  anchor.before(bar);
  const copy=add(bar,"div","sf-copy"),title=add(copy,"small",""),gains=add(copy,"strong","");
  const end=add(bar,"button","sf-stop","Stop");
  let last="";
- function paint({active,phase,stage,climb,limit,wins,gained}){
+ function paint({active,phase,stage,wins,gained}){
    const got=items.filter(([id])=>gained[id]);
-   const key=[active,phase,stage,climb,limit,wins].join("|");
+   const key=[active,phase,stage,wins].join("|");
    if(key===last)return;last=key;
    bar.hidden=false;bar.dataset.phase=active?phase:"ended";
    document.getElementById("sa-encounter")?.toggleAttribute("hidden",true);
-   title.textContent=(active?(climb?"Climbing":"Farming"):reasons[phase]||reasons.stopped)+" · Seal "+stage+" · "+wins+(limit?" / "+limit:"")+(wins===1&&!limit?" win":" wins");
+   title.textContent=(active?"Climbing":reasons[phase]||reasons.stopped)+" · Seal "+stage+" · "+wins+(wins===1?" win":" wins");
    gains.textContent=got.length?"":"No essences yet";
    for(const [id,,color] of got)add(gains,"span","","+"+short(gained[id])).style.color=color;
    gains.title=got.map(([id,name])=>name+" essence +"+gained[id].toLocaleString("en")).join("\n");
    end.textContent=active?"Stop":"Close";
-   end.title=active?"Stop farming. The current battle continues.":"";
+   end.title=active?"Stop climbing. The current battle continues.":"";
  }
  const farm=createFarm(host,paint);
  go.onclick=()=>{
-   const limit=parseLimit(runs.value);
-   runs.setCustomValidity(limit===null?"Enter a whole number, or leave it empty.":"");
-   if(!runs.reportValidity()||begin.disabled||farm.active)return;
-   localStorage.setItem("saFarmWins",limit?String(limit):"");
+   if(begin.disabled||farm.active)return;
    begin.click();
-   farm.start({climb:mode==="climb",limit});
+   farm.start();
  };
  end.onclick=()=>{
    if(farm.active)return farm.stop();

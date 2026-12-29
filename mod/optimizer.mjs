@@ -598,6 +598,8 @@ export async function search(board,plan,alive){
   const before=model.misses.length;
   const start={cells:plan.cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length,moved:0};
   const source=Object.values(snapshot.state.units);
+  // Characters sharing someone else's place deal damage but have no place of their own.
+  const lodgers=snapshot.state.lodgers||{};
   if(source.length!==plan.cells.filter(Boolean).length)throw Error("Roster changed");
   let focus=board.focus;
   if(board.mode==="Dual Carry"&&(!board.secondary||!snapshot.state.units[board.secondary]||focus===board.secondary))throw Error("Choose two different carries");
@@ -615,11 +617,11 @@ export async function search(board,plan,alive){
     if(cacheKey&&measurements.has(cacheKey))return measurements.get(cacheKey);
     const positions=new Map();
     candidate.cells.forEach((id,i)=>{if(id)positions.set(id,i)});
-    const units=Object.fromEntries(source.map(u=>[u.id,{...u,position:positions.get(u.id),
-      element:candidate.elements[u.id]||u.element}]));
+    const units={...Object.fromEntries(source.map(u=>[u.id,{...u,position:positions.get(u.id),
+      element:candidate.elements[u.id]||u.element}])),...lodgers};
     const simulate=(helpers,count,gear)=>snapshot.estimateDpsByUnit({...snapshot.state,units,equipment:gear},seconds,{positions,samples:count},helpers,control);
     function pickFocus(dps){
-      const entry=[...dps].filter(([id])=>board.mode!=="Dual Carry"||id!==board.secondary).sort((a,b)=>b[1]-a[1])[0];
+      const entry=[...dps].filter(([id])=>!lodgers[id]&&(board.mode!=="Dual Carry"||id!==board.secondary)).sort((a,b)=>b[1]-a[1])[0];
       return entry?.[0]||source.find(u=>u.id!==board.secondary)?.id;
     }
     if(!focus&&measured){
