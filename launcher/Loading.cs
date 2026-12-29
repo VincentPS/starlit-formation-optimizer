@@ -158,7 +158,7 @@ partial class Launcher {
    else{g.FillRectangle(Brushes.MidnightBlue,art);Spark(g,71,47,20,Gold);Spark(g,90,33,6,bright);}
    g.Restore(state);g.DrawPath(outline,path);
   }
-  Letter(g,"Formation Optimizer",14,muted,135,22,290);
+  Letter(g,"Starlit QoL Toolkit",14,muted,135,22,290);
   Letter(g,exiting?"Closing Starlit Archive":"Starlit Archive",25,bright,135,39,360,true);
   Letter(g,Version,13,muted,450,37,116,false,true);
   DrawSteps(g,s);
@@ -409,12 +409,12 @@ partial class Launcher {
       child=await Task.Run(()=>ContinueInUpdate(original,args,20000));
       if(child!=null){replaced=true;return;}
       if(Outdated(fallbackMessage))fallbackMessage=OutdatedMessage();
-      MessageBox.Show(window,"Optimizer unavailable. The original game will start.\n\n"+fallbackMessage,Title,MessageBoxButtons.OK,MessageBoxIcon.Warning);
+      MessageBox.Show(window,"The mod could not be loaded. The original game will start.\n\n"+fallbackMessage,Title,MessageBoxButtons.OK,MessageBoxIcon.Warning);
      }
      var start=new ProcessStartInfo(selected,string.Join(" ",Array.ConvertAll(args,Quote))){
        WorkingDirectory=System.IO.Path.GetDirectoryName(selected),UseShellExecute=false};
      bool vanilla=selected==original;
-     Report(3,vanilla?"Starting the original game":"Starting Starlit Archive",vanilla?"The optimizer is disabled.":"Waiting for the game window…");
+     Report(3,vanilla?"Starting the original game":"Starting Starlit Archive",vanilla?"The mod is off.":"Waiting for the game window…");
      window.Refresh();
      Log(Version+" starting "+(vanilla?"original":"mod "+System.IO.Path.GetFileName(start.WorkingDirectory)));
      if(!vanilla&&FirstStart(used))start.EnvironmentVariables["FORMATION_OPTIMIZER_UPDATED"]=Version;

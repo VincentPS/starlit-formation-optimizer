@@ -1,4 +1,4 @@
-﻿Formation Optimizer 1.2 • Starlit Archive: Idle Collector
+﻿Starlit QoL Toolkit (formerly Formation Optimizer) • Starlit Archive: Idle Collector
 Free, unofficial Windows x64 sideloader and community mod. No developer support. Unsigned. Requires .NET Framework 4.8.
 Keep a separate copy of your saves before testing.
 

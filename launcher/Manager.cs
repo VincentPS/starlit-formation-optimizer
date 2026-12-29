@@ -18,7 +18,7 @@ partial class Launcher {
   var status=new Label{Top=0,Left=0,Width=650,Height=52,BackColor=Color.FromArgb(29,31,71),ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft};
   f.Controls.Add(status);
   var safe=new CheckBox{Left=20,Top=196,Width=610,Height=26,Checked=File.Exists(Safe),Text="Safe Mode   ·   Start the original game on the next Steam launch"};
-  Action refresh=()=>status.Text="     "+Version+"     |     "+(File.Exists(Safe)?"Safe Mode":"Optimizer enabled")+"     |     "+Directory.GetDirectories(Store).Count(Owned)+" game copies     |     "+(Running()?"Game running":"Game closed");
+  Action refresh=()=>status.Text="     "+Version+"     |     "+(File.Exists(Safe)?"Safe Mode":"Mod enabled")+"     |     "+Directory.GetDirectories(Store).Count(Owned)+" game copies     |     "+(Running()?"Game running":"Game closed");
   refresh();
   label("In Steam, open Starlit Archive → Properties → General → Launch Options.\nKeep a copy of existing options. Paste this line and start with Play.",66);
   var line=new TextBox{ReadOnly=true,Left=20,Top=116,Width=610,Text="\""+Self+"\" %command%"};

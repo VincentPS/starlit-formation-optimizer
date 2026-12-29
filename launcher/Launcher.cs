@@ -11,15 +11,15 @@ using System.Windows.Forms;
 using System.Drawing;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
-[assembly: AssemblyVersion("1.3.1.0")]
-[assembly: AssemblyInformationalVersion("1.3.1")]
-[assembly: AssemblyProduct("Formation Optimizer")]
-[assembly: AssemblyTitle("Formation Optimizer launcher")]
+[assembly: AssemblyVersion("1.3.2.0")]
+[assembly: AssemblyInformationalVersion("1.3.2")]
+[assembly: AssemblyProduct("Starlit QoL Toolkit")]
+[assembly: AssemblyTitle("Starlit QoL Toolkit launcher")]
 [assembly: AssemblyDescription("Unofficial mod launcher for Starlit Archive: Idle Collector. https://github.com/VincentPS/starlit-formation-optimizer")]
 [assembly: AssemblyCompany("VincentPS")]
 [assembly: AssemblyCopyright("Unofficial fan project. Not affiliated with Prismaiden.")]
 partial class Launcher {
- const string Title="Unofficial Formation Optimizer · Starlit Archive";
+ const string Title="Starlit QoL Toolkit · Unofficial mod for Starlit Archive";
  const string Game="Starlit Archive Idle Collector.exe";
  const string Board="src/renderer/ui/formation-board.js", Runtime="src/renderer/systems/runtime.js";
  static readonly string Self=Assembly.GetExecutingAssembly().Location;
@@ -140,7 +140,7 @@ partial class Launcher {
     count++;copied+=new FileInfo(pair.Key).Length;
     Report(1,"Preparing game files",Num(count)+" / "+Num(copies.Count)+" files    ·    "+Num(copied/1048576)+" / "+Num(totalBytes/1048576)+" MB",copied,totalBytes);
    }
-   Report(1,"Loading Formation Optimizer","Verifying the new game copy…");
+   Report(1,"Loading Starlit QoL Toolkit","Verifying the new game copy…");
    foreach(string mod in mods){
     string output=Path.Combine(app,"src/renderer/ui",mod);
     Require(!entries.ContainsKey("src/renderer/ui/"+mod),"Game has its own "+mod);
