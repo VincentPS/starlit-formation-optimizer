@@ -96,4 +96,14 @@ console.log("PASS multi-target, third match, limit and repeat");
  a.c.setReel(false);assert.equal(a.c.active,true,"The search itself continues");a.tick();assert.equal(a.last.phase,"fighting");a.state.currentEnemy={id:"z"};a.tick();assert.equal(a.count,2);
  a=reelFixture();a.c.start([],true,false);assert.equal(a.c.active,false);
 }
+{
+ // The Demon Gate only comes after a battle that is played out. It is never skipped, and the search goes on afterwards.
+ const a=fixture();let due=true;a.host.gate=()=>due;a.c.start("t",true);a.tick();a.tick();
+ assert.equal(a.skips,0);assert.equal(a.last.phase,"gate");
+ a.state.battlePhase="result";a.tick();assert.equal(a.last.phase,"results");
+ due=false;Object.assign(a.state,{battleMode:"guest",battlePhase:"battle",currentEnemy:{id:"guest-gate"}});a.tick();a.tick();
+ assert.equal(a.last.phase,"gate");assert.equal(a.c.active,true);assert.equal(a.skips,0);
+ Object.assign(a.state,{battleMode:"normal",currentEnemy:{id:"a"}});a.tick();assert.equal(a.skips,1);
+ const b=fixture();b.c.start("t",false);b.state.battleMode="guest";b.tick();assert.equal(b.last.phase,"special","A single search still ends");
+}
 console.log("PASS Lucky Reel: second symbol, misses, matches, special battles and chosen opponents");

@@ -590,6 +590,59 @@ async function turboPass(board,plan,alive,units,measure,base){
   return top.sort((a,b)=>b.value-a.value||a.moved-b.moved);
 }
 
+// Ability strength does nothing for someone whose own ability gives ability strength, or who has none.
+// The game does not count such a buff as wasted, so these are counted here.
+const strength=u=>u?.trait?.type==="trait_potency_add";
+const unmoved=u=>!u?.trait?.type||strength(u);
+export function unusedBoosts(cells,links,units){
+  return links.filter(l=>strength(units[cells[l.from]])&&unmoved(units[cells[l.to]])).length;
+}
+
+// Swaps characters to put those buffs to use. Never wastes a target, breaks a full row
+// or touches the carries and everyone who feeds them.
+export function tidyBoosts(plan,board,units,keep){
+  const {slots,ids,valid,links}=geometry(plan,board.analyse),n=ids.length;
+  if(ids.some((_,i)=>!valid[i][i]))return null;
+  const at=new Map(slots.map((p,j)=>[p,j])),arr=ids.map((_,i)=>i);
+  const reach=links.map(row=>row.map(cells=>cells.map(p=>at.get(p)).filter(x=>x!==undefined))),to=(i,j)=>reach[i][j];
+  const strong=ids.map(id=>strength(units[id])),idle=ids.map(id=>unmoved(units[id]));
+  const count=()=>{let sum=0;for(let j=0;j<n;j++)if(strong[arr[j]])for(const x of to(arr[j],j))if(idle[arr[x]])sum++;return sum};
+  const fixed=new Set(ids.flatMap((id,i)=>keep.includes(id)?[i]:[]));
+  for(let hop=0;hop<2;hop++){
+    const now=new Set(fixed);
+    for(let j=0;j<n;j++)if(to(j,j).some(x=>now.has(x)))fixed.add(j);
+  }
+  const elementOf=i=>plan.elements[ids[i]]||units[ids[i]].element;
+  const full=j=>{
+    const row=slots[j]-slots[j]%5,line=[0,1,2,3,4].map(x=>at.get(row+x));
+    if(line.some(x=>x===undefined))return false;
+    return new Set(line.map(x=>elementOf(arr[x])).filter(e=>e!=="light")).size===1;
+  };
+  const swap=(a,b)=>{const x=arr[a];arr[a]=arr[b];arr[b]=x};
+  const before=count();let now=before;
+  for(let round=0;now&&round<60;round++){
+    let best=null;
+    for(let a=0;a<n;a++){
+      if(!strong[arr[a]]||fixed.has(arr[a]))continue;
+      for(let b=0;b<n;b++){
+        if(a===b||fixed.has(arr[b])||!valid[arr[a]][b]||!valid[arr[b]][a])continue;
+        const rows=Number(full(a))+Number(full(b));
+        swap(a,b);
+        const left=count();
+        if(left<(best?.left??now)&&Number(full(a))+Number(full(b))>=rows)best={a,b,left};
+        swap(a,b);
+      }
+    }
+    if(!best)break;
+    swap(best.a,best.b);now=best.left;
+  }
+  if(now===before)return null;
+  const cells=plan.cells.slice();
+  arr.forEach((i,j)=>cells[slots[j]]=ids[i]);
+  const model=board.analyse(cells,plan.elements);
+  return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length,unused:now};
+}
+
 export async function search(board,plan,alive){
   const runs=parseRuns(board.runs??1);
   if(!runs)throw new RangeError("Enter a positive whole number of runs.");
@@ -653,7 +706,8 @@ export async function search(board,plan,alive){
   }
   board.progress("Measuring current formation");
   const baseline=await measure(start,120,5);
-  const rank=(a,b)=>b.value-a.value||a.moved-b.moved||b.rows-a.rows;
+  const unused=t=>t.unused??=unusedBoosts(t.cells,board.analyse(t.cells,t.elements).links,snapshot.state.units);
+  const rank=(a,b)=>b.value-a.value||unused(a)-unused(b)||a.moved-b.moved||b.rows-a.rows;
   const repairOnly=board.mode==="Zero Waste";
   const attempts=before?repairs(start,board.analyse,focus,board.linkValue):[];
   if(before&&!attempts.length)return {before,focus,start,best:null};
@@ -695,6 +749,20 @@ export async function search(board,plan,alive){
     if(board.stopAfterRun?.()||board.rosterOk?.()===false)break;
   }
 
+  // Last step: put ability strength to use where it does nothing now, as long as no DPS is lost.
+  if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before)){
+    const from=winner||start,tidy=tidyBoosts(from,board,snapshot.state.units,[focus,board.secondary].filter(Boolean));
+    if(tidy){
+      board.progress("Putting ability strength to use");
+      tidy.moved=movedFrom(tidy.cells,plan.cells);
+      tidy.stats=await measure(tidy,120,5);tidy.value=objective(board,tidy.stats,baseline);
+      if(safe(tidy.stats,winner?.stats||baseline,board)&&tidy.value>=(winner?.value??1)){
+        options.push(tidy);
+        winner=tidy;
+      }
+    }
+  }
+
   // Check both the combined 15 samples and the ten new seeds separately.
   board.verifying?.();
   board.progress("Verifying original DPS");
@@ -716,9 +784,11 @@ export async function search(board,plan,alive){
     check(t.stats,baseline,"First 5");
     check(stats,base,"All 15");
     check(fresh,holdout,"Extra 10");
-    const result={...t,preliminary:t.stats,stats,fresh,value:objective(board,stats,base),reasons};
+    const result={...t,unused:unused(t),preliminary:t.stats,stats,fresh,value:objective(board,stats,base),reasons};
     if(!validBuild(board,stats,base))reasons.push("Custom requirements not met");
-    if(!before&&result.value<=1&&!reasons.length)reasons.push("No gain in the selected score");
+    // The same DPS is fine when it puts unused ability strength to work.
+    const tidier=result.value>=1&&unused(t)<unused(start);
+    if(!before&&result.value<=1&&!tidier&&!reasons.length)reasons.push("No gain in the selected score");
     checked.set(t,result);return result;
   }
   let minimal=null;
@@ -740,7 +810,7 @@ export async function search(board,plan,alive){
   if(candidate&&minimal&&candidate!==minimal&&!candidate.reasons.length&&
       (!safe(candidate.stats,minimal.stats,board)||!safe(candidate.fresh,minimal.fresh,board)))
     candidate.reasons.push("Lower DPS than the minimum-move repair");
-  return {before,focus,start,base,baseline,holdout,best,candidate,repair:minimal,minimum:attempts[0]?.moved??0};
+  return {before,focus,start,base,baseline,holdout,best,candidate,repair:minimal,minimum:attempts[0]?.moved??0,unused:unused(start)};
 }
 
 async function deepPass(board,plan,alive,units,measure,base){

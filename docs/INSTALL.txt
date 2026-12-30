@@ -1,4 +1,4 @@
-﻿Starlit QoL Toolkit (formerly Formation Optimizer) • Starlit Archive: Idle Collector
+﻿Starlit QoL Toolkit • Starlit Archive: Idle Collector
 Free, unofficial Windows x64 sideloader and community mod. No developer support. Unsigned. Requires .NET Framework 4.8.
 Keep a separate copy of your saves before testing.
 
@@ -69,6 +69,8 @@ battle is played out, because rewards come at the end. With chosen opponents,
 both have to match: the opponent and the reel. That is rare, so it can take
 several minutes. Clear the selection to look for any reel match. Reel also
 works during FEVER: skipping doesn't use up a round, but FEVER takes longer.
+The Demon Gate is never skipped. When it is due, the battle is played out so the
+gate can open. With Repeat or Reel the search continues afterwards.
 It waits during challenges and other special battles and continues afterwards.
 It starts off every session.
 About 1 in 11 normal battles has a match.

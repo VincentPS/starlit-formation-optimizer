@@ -16,7 +16,10 @@ export function createSearch(host,paint,schedule=setTimeout,clear=clearTimeout){
    if(!target)return;
    try{
      const s=host.state(),shown=reel?host.reel():"miss";
-     if(s.battleMode!=="normal"||s.challengeSelecting||s.endingOpen||host.special()){
+     if(s.battleMode==="guest"&&(repeat||reel)){
+       // The Demon Gate. Wait for it and continue afterwards.
+       phase="gate";
+     }else if(s.battleMode!=="normal"||s.challengeSelecting||s.endingOpen||host.special()){
        // Reel stays on during challenges and other special battles and continues afterwards.
        if(!reel)return stop("special");
        phase="paused";
@@ -32,12 +35,16 @@ export function createSearch(host,paint,schedule=setTimeout,clear=clearTimeout){
        // With chosen opponents, both the opponent and the reel have to match.
        // The same goes for FEVER: only a battle that is played out uses up a round.
        phase={match:"reel",spinning:"searching"}[shown]||"paused";
+     }else if(host.gate?.()){
+       // The gate only opens after a battle that is played out, so this one is not skipped.
+       phase="gate";
      }else{
        if(target.size&&!host.pool().some(u=>target.has(u.id)))return stop("unavailable");
        const previous=s.currentEnemy;
        host.skip();
        const after=host.state();
-       if(after.battleMode!=="normal"||host.special()){if(!reel)return stop("special")}
+       if(after.battleMode==="guest"&&(repeat||reel)){phase="gate"}
+       else if(after.battleMode!=="normal"||host.special()){if(!reel)return stop("special")}
        else if(!after.currentEnemy||previous===after.currentEnemy)return stop("stalled");
        skips++;
        if(!reel&&target.has(after.currentEnemy.id)){
@@ -113,7 +120,7 @@ export function mountEncounterSearch(host){
  const saved=localStorage.getItem("saEncounterTargets")??localStorage.getItem("saEncounterTarget")??"";
  const selected=new Set(saved.split(",").filter(id=>id&&host.unit(id)).slice(0,3));
  let auto=false,useReel=false,items=[],last="";
- const names={idle:"Target",searching:"Searching",found:"Found",fighting:"In battle",reel:"Reel match",results:"Results",paused:"Waiting",special:"Stopped",unavailable:"Unavailable",stalled:"Stopped"};
+ const names={idle:"Target",searching:"Searching",found:"Found",fighting:"In battle",reel:"Reel match",results:"Results",paused:"Waiting",gate:"Demon Gate",special:"Stopped",unavailable:"Unavailable",stalled:"Stopped"};
  const label=(el,u,detail)=>{
    const pic=add(el,"span","es-face",u?"":"✦");
    if(u)faces.dress(pic,u.id);

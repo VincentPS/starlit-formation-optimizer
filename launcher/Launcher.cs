@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using System.Drawing;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
-[assembly: AssemblyVersion("1.3.2.0")]
-[assembly: AssemblyInformationalVersion("1.3.2")]
+[assembly: AssemblyVersion("1.3.3.0")]
+[assembly: AssemblyInformationalVersion("1.3.3")]
 [assembly: AssemblyProduct("Starlit QoL Toolkit")]
 [assembly: AssemblyTitle("Starlit QoL Toolkit launcher")]
 [assembly: AssemblyDescription("Unofficial mod launcher for Starlit Archive: Idle Collector. https://github.com/VincentPS/starlit-formation-optimizer")]

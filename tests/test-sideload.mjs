@@ -13,6 +13,7 @@ writeFileSync(join(local,"sideload.json"),JSON.stringify({archive:steam,files:["
 copyFileSync(join(dirname(fileURLToPath(import.meta.url)),"../mod/sideload.js"),join(local,"sideload.js"));
 let serve,exits=[];
 const electron={app:{whenReady:()=>Promise.resolve(),exit:code=>exits.push(code)},protocol:{interceptFileProtocol(scheme,handler){assert.equal(scheme,"file");serve=handler;return true}}};
+const passed=[],web={onBeforeRequest(...given){passed.push(given)}};electron.session={defaultSession:{webRequest:web}};
 const load=Module._load;
 Module._load=function(name,...rest){return name==="electron"?electron:load.call(this,name,...rest)};
 const require=createRequire(import.meta.url);
@@ -26,6 +27,15 @@ try{
  assert.deepEqual(ask(url("src/renderer/ui/OPTIMIZER.mjs")+"?v=1#x"),{path:join(local,"src/renderer/ui/optimizer.mjs")});
  assert.deepEqual(ask(url("data/bgm/song.ogg")),{path:join(steam,"data/bgm/song.ogg")});
  assert.ok(ask("file:///%2F").error<0);
+ // The game's own redirect for a player's pictures.
+ const own=pathToFileURL(join(root,"my art #1.webp")).href;
+ web.onBeforeRequest({urls:["file://*"]},(details,answer)=>answer(details.url.endsWith("card.png")?{redirectURL:own}:{}));
+ assert.deepEqual(ask(url("data/png/card.png")),{path:join(root,"my art #1.webp")});
+ assert.deepEqual(ask(url("data/png/other.png")),{path:join(steam,"data/png/other.png")});
+ assert.deepEqual(ask(url("src/renderer/ui/pinboard.js")),{path:join(local,"src/renderer/ui/pinboard.js")});
+ web.onBeforeRequest({urls:["file://*"]},null);
+ assert.deepEqual(ask(url("data/png/card.png")),{path:join(steam,"data/png/card.png")});
+ web.onBeforeRequest({urls:["https://*/*"]},()=>{});assert.equal(passed.length,1,"Other requests keep Electron's own handling");
  assert.deepEqual(exits,[]);
  // The note after an update: once, in the game window only, and only for a real version number.
  const again=value=>{
@@ -43,5 +53,5 @@ try{
  const log=console.error;console.error=()=>{};
  require(join(local,"sideload.js"));console.error=log;
  assert.deepEqual([globalThis.started,exits],["",[1]]);
- console.log("PASS sideload: patched files, Steam files, queries, bad addresses and unsupported Electron, note after an update");
+ console.log("PASS sideload: patched files, Steam files, queries, bad addresses and unsupported Electron, note after an update, own pictures");
 }finally{Module._load=load;rmSync(root,{recursive:true,force:true})}

@@ -2,11 +2,11 @@
 
 [![Version](https://img.shields.io/github/v/release/VincentPS/starlit-formation-optimizer?label=version&color=d9a441)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Downloads](https://img.shields.io/github/downloads/VincentPS/starlit-formation-optimizer/total?label=downloads&color=8b7fd6)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Steam guide](https://img.shields.io/badge/Steam-guide-4c9fd8?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3864383992)
 
-[![Game version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fapi.steampowered.com%2FISteamNews%2FGetNewsForApp%2Fv2%2F%3Fappid%3D4433840%26count%3D30%26maxlength%3D1&search=%22title%22%3A%5Cs%2A%22Version+%28%5B0-9.%5D%2B%29+Update%22&replace=%241&label=game+version&color=4aa37c)](https://store.steampowered.com/news/app/4433840) [![Mod tested on](https://img.shields.io/badge/mod_tested_on-1.2.1-4aa37c)](#game-updates)
+[![Game version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fapi.steampowered.com%2FISteamNews%2FGetNewsForApp%2Fv2%2F%3Fappid%3D4433840%26count%3D30%26maxlength%3D1&search=%22title%22%3A%5Cs%2A%22Version+%28%5B0-9.%5D%2B%29+Update%22&replace=%241&label=game+version&color=4aa37c)](https://store.steampowered.com/news/app/4433840) [![Mod tested on](https://img.shields.io/badge/mod_tested_on-1.3.0-4aa37c)](#game-updates)
 
 Unofficial, free sideloader and mod for [Starlit Archive: Idle Collector](https://store.steampowered.com/app/4433840/) on Windows.
 
-This mod used to be called **Formation Optimizer**. The download, the launcher and its folder keep that name, so your launch option and updates keep working.
+The download, the launcher and its folder are called **FormationOptimizer**. That is the right file.
 
 It does two things:
 
@@ -20,7 +20,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.3.2 was checked against game version **1.2.1**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.3.3 was checked against game version **1.3.0**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -77,6 +77,8 @@ Open **Formation** in the game. The mod adds the bar with the character, goal, r
 6. Click **Use this formation** to save it. Until then, your formation stays as it was.
 
 For a first try, use **Balanced** and **1 run**, with **Turbo** on.
+
+Ability strength does nothing for a character whose own ability also gives ability strength. The game doesn't show that as wasted, but the optimizer does, and it moves those characters to a better place when that costs no DPS.
 
 After step 5 you see your current formation next to the suggested one:
 
@@ -139,6 +141,8 @@ Looking for certain characters to fight, or for a Lucky Reel match? The search s
 2. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
 3. Turn on **Repeat** to search again after each battle.
 4. Turn on **Reel** to skip every battle without a Lucky Reel match. It starts right away and keeps going until you turn it off, so you don't need Search or Repeat. It waits for the first two symbols and skips when they aren't a pair. With chosen opponents, it only plays battles that have both the opponent and a match, which can take a while. Clear your choice to look for any match. It also works during FEVER: skipping doesn't use up a round, but FEVER takes longer.
+
+The Demon Gate is never skipped. When it is due, the search lets the battle finish so the gate can open. With **Repeat** or **Reel** on, it continues after the gate.
 
 ### Closing the game
 

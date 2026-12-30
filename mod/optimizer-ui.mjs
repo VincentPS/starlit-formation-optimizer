@@ -236,7 +236,7 @@ export function mountOptimizer(host){
       stop.textContent=preview?"Cancel":"Close";
       if(preview)button(actions,"sa-deep","Preview formation",()=>done("preview"));
     });
-    function compare({focus,before,start,base,baseline,holdout,best,repair,minimum,candidate}){
+    function compare({focus,before,start,base,baseline,holdout,best,repair,minimum,candidate,unused}){
       verifying();
       head.replaceChildren();face(head,focus);head.append(heading);
       heading.lastChild.textContent=name(focus)+(config.mode==="Dual Carry"?" + "+name(secondary):"");
@@ -309,6 +309,10 @@ export function mountOptimizer(host){
           }
           const foot=node(result,"div","sa-summary");
           node(foot,"span","","Wasted  "+before+" → 0");
+          if(unused||t.unused){
+            const line=node(foot,"span","","Unused ability strength  "+unused+" → "+t.unused);
+            line.title="Ability strength does nothing for a character whose own ability also gives ability strength.";
+          }
           node(foot,"span","","Resonance  "+start.rows+" → "+t.rows);
           node(foot,"span","",t.moved+" moved"+(before?" · minimum "+minimum:""));
           node(result,"p","sa-note","Each sample covers "+(config.mode==="Sustained DPS"?240:120)+" combat seconds. Preview changes only the draft.");

@@ -1,15 +1,32 @@
 // Entry point of the local copy. The game itself runs from Steam's own archive.
 // Only the patched files and the mod's files, listed in sideload.json, come from this folder.
-const {app,protocol}=require("electron");
+const {app,protocol,session}=require("electron");
 const path=require("path");
 const {fileURLToPath}=require("url");
 const {archive,files}=require("./sideload.json");
 
 const replacements=new Map(files.map(file=>[path.join(archive,file).toLowerCase(),path.join(__dirname,file)]));
 
+// The game shows a player's own pictures by redirecting file requests. Electron skips that step
+// for requests handled here, so the game's own redirect is asked directly.
+let redirect=null;
+function takeRedirects(web){
+  const original=web.onBeforeRequest.bind(web);
+  web.onBeforeRequest=(filter,listener)=>{
+    if(!filter?.urls?.length||!filter.urls.every(url=>url.startsWith("file:")))return listener===undefined?original(filter):original(filter,listener);
+    redirect=listener||null;
+  };
+}
+function redirected(url){
+  let target=url;
+  try{redirect?.({url},answer=>{if(answer?.redirectURL)target=answer.redirectURL})}
+  catch(error){console.warn("Own pictures:",error.message)}
+  return target;
+}
+
 function serve(request,done){
   let file;
-  try{file=fileURLToPath(request.url)}
+  try{file=fileURLToPath(redirected(request.url))}
   catch{return done({error:-300})}
   done({path:replacements.get(file.toLowerCase())||file});
 }
@@ -31,6 +48,7 @@ if(!protocol.interceptFileProtocol){
   // Registered before the game's own startup, so it is active when the first page loads.
   app.whenReady().then(()=>{
     if(!protocol.interceptFileProtocol("file",serve))app.exit(1);
+    takeRedirects(session.defaultSession.webRequest);
   });
   // Set by the launcher on the first start of a new version.
   const updated=process.env.FORMATION_OPTIMIZER_UPDATED||"";
