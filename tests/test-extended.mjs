@@ -25,17 +25,19 @@ console.log("PASS six searches, best carryover, single snapshot, original compar
 try{
   globalThis.setTimeout=callback=>queueMicrotask(callback);
   for(let runs=1;runs<=6;runs++){
-    let started=0;
+    let started=0,again=0;
     const result=await search({...board,runs,progress:label=>{
-      if(label.endsWith("DPS…"))started++;
-    }},plan,()=>true);
+      if(label.endsWith("DPS…")){if(label.startsWith("Run "))started++;else again++}
+    },roundDone:c=>assert.equal(c.value,1.2)},plan,()=>true);
     assert.equal(started,runs);
+    assert.equal(again,1,"One more search from the better formation, and it stops when that brings nothing");
     assert.equal(result.best.stats.focus,120);
     assert.equal(board.analyse(result.best.cells).misses.length,0);
   }
   console.log("PASS run counts 1 through 6");
 }finally{globalThis.setTimeout=originalTimer}
-import {parseRuns} from "../mod/optimizer.mjs";
+import {parseRuns,searchesFor} from "../mod/optimizer.mjs";
+assert.deepEqual([["Balanced",true],["Balanced",false],["Mutual Links",true],["Zero Waste",true]].map(x=>searchesFor(...x)),[1,3,6,1]);
 for(const value of ["","0","-1","1.5","50e2","9007199254740992"])assert.equal(parseRuns(value),null);
 assert.equal(parseRuns("50"),50);
 try{

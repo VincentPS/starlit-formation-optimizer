@@ -1,5 +1,5 @@
 import {encodeShare,decodeShare} from "./share-code.mjs";
-import {findUpgrades,rankEqually,describe,kinds} from "./upgrades.mjs";
+import {findUpgrades,idleDews,rankEqually,describe,kinds,fair} from "./upgrades.mjs";
 
 // Icons for our buttons, drawn on a 24 x 24 grid.
 export const icons={turbo:"M13 2 4.5 13.5H11L10 22l8.5-11.5H12Z",
@@ -121,17 +121,20 @@ export function mountTools({host,node,button,faces,busy}){
    async function next(job){
      const plan=host.wholePlan(host.getDraft());
      const picture=await pictures();
-     const found=await findUpgrades({...job,plan,links:host.analyse(plan.cells,plan.elements).links});
+     const found=await findUpgrades({...job,plan,analyse:host.analyse,links:host.analyse(plan.cells,plan.elements).links});
      if(!job.alive())return;
      result.replaceChildren();
      node(result,"p","sa-note","These single upgrades help the formation you have open the most:");
      const filter=node(result,"div","sa-row"),list=node(result,"div","");
      const {equipment}=job.snapshot.state,facts={mana:found.budget,crystals:equipment.reforgeCrystals||0,q7Cost:job.tools.Q7?.cost,targets:[equipment.targetUnitId,...equipment.extraTargetUnitIds||[]]};
-     const present=Object.keys(kinds).filter(k=>found.list.some(x=>x.kind===k));
+     const idle=idleDews(found.list,job.tools,job.snapshot.game);
+     const present=Object.keys(kinds).filter(k=>found.list.some(x=>x.kind===k)||k==="zenith"&&idle.length);
      const paint=kind=>{
        for(const b of filter.children)b.setAttribute("aria-pressed",String(b.dataset.kind===kind));
        list.replaceChildren();
-       const [first,...rest]=found.list.filter(x=>!kind||x.kind===kind),say=x=>describe(x,name(x.id),facts);
+       if(kind==="zenith")for(const text of idle)node(list,"p","sa-note",text);
+       const [first,...rest]=found.list.filter(x=>!kind||x.kind===kind),say=x=>describe(x,name(x.id),{...facts,other:x.other?name(x.other):""});
+       if(!first)return;
        const top=say(first),hero=node(list,"div","sa-hero"),art=node(hero,"span","sa-art"),url=host.card(first.id)?.url||job.snapshot.state.units[first.id]?.fileUrl;
        if(url)art.style.backgroundImage="url("+JSON.stringify(url)+")";
        const copy=node(hero,"div","sa-what");
@@ -150,7 +153,7 @@ export function mountTools({host,node,button,faces,busy}){
      if(present.length>1)for(const kind of ["",...present]){const b=button(filter,"",kinds[kind]||"All",()=>paint(kind));b.dataset.kind=kind}
      if(found.list.length)paint("");
      else node(list,"p","sa-note","No single upgrade made a clear difference.");
-     node(result,"p","sa-note","Estimates from the game's own simulator, with "+found.tried+" upgrades tried on your "+found.characters+" most important characters. Gear is an average roll. How long something takes to farm is not counted.");
+     node(result,"p","sa-note","Estimates from the game's own simulator, with "+found.tried+" upgrades tried. Gear is an average roll. How long something takes to farm is not counted.");
    }
    async function equal(job){
      const {rows,zenith}=await rankEqually(job);
@@ -158,7 +161,7 @@ export function mountTools({host,node,button,faces,busy}){
      result.replaceChildren();
      node(result,"p","sa-note","Who is worth investing in? This compares everyone as if they had the same level and gear, so it doesn't matter who you leveled most.");
      const list=node(result,"div","sa-lines");
-     node(result,"p","sa-note","Damage of each character alone, at level 1 in average Q6 gear with signatures"+(zenith?" and Zenith":"")+". Without favorite, essences, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.");
+     node(result,"p","sa-note","Damage of each character at level 1, in average Q6 gear with signatures"+(zenith?" and Zenith":"")+", with "+fair.essences.toLocaleString("en")+" of each essence and the buffs of a strong team. Without favorite, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.");
      rows.slice(0,50).forEach((x,i)=>row(list,x.id,"#"+(i+1)+" · now Lv "+x.level,(100*x.dps/rows[0].dps).toFixed(x.dps<rows[0].dps/10?1:0)+"%",x.dps/rows[0].dps));
    }
    button(actions,"","Close",()=>dialog.close());

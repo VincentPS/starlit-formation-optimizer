@@ -2,6 +2,7 @@ import {kindCapacity,placedKind,placePin,normalizePinboardState,pinUnitBonuses,P
 import {getEquipmentAbilityProfile,abilityReachTokens,equipmentTargetPositions,calculateEquipmentStats,estimateEquipmentUptime} from "../systems/equipment-combat.js";
 export const kinds=["pin","sticker"];
 export const layoutKey=b=>JSON.stringify([b.boards,b.placed]);
+export const placesKey=b=>JSON.stringify(b.placed);
 export const inventoryKey=b=>JSON.stringify([b.boards,b.pins,b.stickers,b.placed,b.nextId]);
 export function counts(board,key){
  const result=new Map();

@@ -1,4 +1,4 @@
-import {buildPins,layoutKey,inventoryKey,counts,validPlan} from "./pin-plan.mjs";
+import {buildPins,layoutKey,placesKey,counts,validPlan} from "./pin-plan.mjs";
 import {boardPins,kindCapacity,pinUnitBonuses,PIN_STATS} from "../systems/pinboard.js";
 import {pinImageUrl,stickerImageUrl} from "./pin-art.js";
 import {short} from "./numbers.mjs";
@@ -162,9 +162,10 @@ export function mountPinBuilder(host){
      clear();
      const snap=host.snapshot();
      if(!snap)return message("Finish live validation or return to your normal pinboard first.");
-     const original=snap.state.pinboard, units=snap.state.units, stamp=inventoryKey(original);
+     const original=snap.state.pinboard, units=snap.state.units, stamp=placesKey(original);
      const name=id=>units[id]?.name||host.unit(id)?.name||id;
-     const valid=()=>dlg.open&&host.dialog.open&&inventoryKey(host.data())===stamp;
+     // New pins may drop while this is open. Only moved pins make the plan out of date.
+     const valid=()=>dlg.open&&host.dialog.open&&placesKey(host.data())===stamp;
      const current=host.current();
      const statsLine=node(body,"div","pb-totals");
      for(const [kind,field] of [["pin","pins"],["sticker","stickers"]]){
@@ -188,7 +189,7 @@ export function mountPinBuilder(host){
      });
      btn(actions,"Cancel",close);
      btn(actions,"Preview build",async()=>{
-       if(!valid())return message("The pin case changed. Reopen Builder.");
+       if(!valid())return message("Your pins were moved. Reopen Builder.");
        const id=++task;
        const options={scope:scope.value,fill:strategy.value==="fill",focus:carry.value,mode:goal.value};
        clear();
@@ -198,7 +199,7 @@ export function mountPinBuilder(host){
        try{
          const r=await buildPins(snap,options,alive,text=>status.textContent=text);
          if(!alive())return;
-         if(!valid())return message("Inventory changed during simulation. Reopen Builder.");
+         if(!valid())return message("Your pins were moved during the simulation. Reopen Builder.");
          clear();preview(body,r,original,units,name);
          const lower=r.after.team<r.baseline.team||r.after.focus<r.baseline.focus;
          if(lower)node(body,"p","sa-down","Estimated DPS drops for the team or selected character. Review before applying.");

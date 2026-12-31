@@ -2,7 +2,7 @@ import {short} from "./numbers.mjs";
 import {createGoals,showMetrics} from "./goal-ui.mjs";
 import {attachLive} from "./live-ui.mjs";
 import {inspectAchievements} from "./achievements.mjs";
-import {runOptimizer,parseRuns} from "./optimizer.mjs";
+import {runOptimizer,searchesFor} from "./optimizer.mjs";
 import {mountTools,icon,icons} from "./tools-ui.mjs";
 
 const css=document.createElement("link");
@@ -29,25 +29,8 @@ export function mountOptimizer(host){
   picker.setAttribute("aria-haspopup","dialog");
   picker.setAttribute("aria-expanded","false");
   const mode=createGoals({node,button,host,bar});
-  const runLabel=node(bar,"label","sa-runs");
-  node(runLabel,"span","","Runs");
-  const repetitions=node(runLabel,"input","sa-count");
-  repetitions.type="number";
-  repetitions.inputMode="numeric";
-  repetitions.min="1";
-  repetitions.step="1";
-  repetitions.required=true;
-  repetitions.value=String(parseRuns(localStorage.getItem("optimizerRuns"))??1);
-  repetitions.addEventListener("input",()=>{
-    repetitions.setCustomValidity("");
-    const n=parseRuns(repetitions.value);
-    if(n)localStorage.setItem("optimizerRuns",String(n));
-  });
-  repetitions.addEventListener("keydown",event=>{
-    if(event.key==="Enter"){event.preventDefault();start()}
-  });
   const deep=button(bar,"sa-deep","✦ Deep Optimize",()=>start());
-  deep.title="Start Deep Optimize with the selected number of runs";
+  deep.title="Searches for a better formation until it stops improving";
   const turbo=button(host.tools,"fb-button sa-tool sa-turbo","",()=>{
     localStorage.setItem("optimizerTurbo",String(!useTurbo()));
     refreshTurbo();
@@ -167,17 +150,9 @@ export function mountOptimizer(host){
     if(config.mode==="Dual Carry"&&(selected&&selected===secondary||roster.length<2)){
       host.say("Choose a different second carry");openPicker(true);return;
     }
-    const runs=config.mode==="Zero Waste"?1:parseRuns(repetitions.value);
-    if(config.mode==="Zero Waste")repetitions.value=String(parseRuns(repetitions.value)||1);
-    repetitions.setCustomValidity(runs?"":"Enter a positive whole number, such as 50.");
-    if(!repetitions.reportValidity())return;
-    if(config.mode!=="Zero Waste"){
-      repetitions.value=String(runs);
-      localStorage.setItem("optimizerRuns",String(runs));
-    }
     const session=host.session();
     const dialog=node(document.body,"dialog","sa-report");
-    const fast=useTurbo()||config.mode==="Zero Waste";
+    const fast=useTurbo()||config.mode==="Zero Waste",runs=searchesFor(config.mode,fast);
     const title=config.mode==="Zero Waste"?"Zero Waste":fast?"Deep Optimize · Turbo":"Deep Optimize";
     dialog.setAttribute("aria-label",title);
     let resolve;
@@ -218,20 +193,21 @@ export function mountOptimizer(host){
     const stop=button(actions,"","Cancel",cancel);
     dialog.showModal();
     const progress=(text,i,n)=>{
+      text=text.replace("Run 1/1 · ","").replace(/^Run /,"Search ");
       line.textContent=n?text+"  ·  "+i+" / "+n:text;
       if(n){meter.max=n;meter.value=i}else meter.removeAttribute("value");
     };
     let completed=0,early=false;
-    const finish=runs>1?button(actions,"","Finish after run",()=>{
+    const finish=button(actions,"","Finish after this round",()=>{
       early=true;
       finish.disabled=true;
-      finish.textContent="Finishing this run…";
-    }):null;
-    const verifying=()=>finish?.remove();
-    const detail=runs>1?node(body,"p","sa-note","Searching for zero wasted targets…"):null;
+      finish.textContent="Finishing this round…";
+    });
+    const verifying=()=>finish.remove();
+    const detail=node(body,"p","sa-note","Searching for zero wasted targets…");
     function passDone(pass,best){
       completed=pass;
-      if(detail)detail.textContent=pass+" / "+runs+" complete · "+(best?
+      detail.textContent=(runs>1?pass+" / "+runs+" complete · ":"")+(best?
         (config.mode==="Mutual Links"?best.stats.pairs+" pairs · "+best.stats.covered+" linked · Focus ":"Preliminary (5 samples) · Focus ")+short(best.stats.focus)+" · Team "+short(best.stats.team)+" · 0 wasted":
         "No improvement yet");
     }
@@ -245,7 +221,7 @@ export function mountOptimizer(host){
       if(chosen)config.secondary=chosen;
       head.replaceChildren();face(head,focus);head.append(heading);
       heading.lastChild.textContent=name(focus)+(config.mode==="Dual Carry"?" + "+name(config.secondary):"");
-      heading.firstChild.textContent=mode.value==="Zero Waste"?"Zero Waste · Minimum moves":title+" · "+mode.value+" · "+completed+" / "+runs+" runs";
+      heading.firstChild.textContent=mode.value==="Zero Waste"?"Zero Waste · Minimum moves":title+" · "+mode.value;
       body.replaceChildren();
       dialog.classList.add("sa-review");
       if(fast&&summary)node(body,"p","sa-note","Last scan · "+summary);
@@ -348,7 +324,8 @@ export function mountOptimizer(host){
       await new Promise(done=>setTimeout(done,25));
       if(!isOpen())return;
       const startingIds=host.liveUnits().map(u=>u.id).sort().join(",");
-      await runOptimizer({...host,...config,turbo:fast,coverage,runs,passDone,stopAfterRun:()=>early,verifying,
+      const startPool=async(...x)=>(await import("./battle-pool.mjs")).createPool(...x);
+      await runOptimizer({...host,...config,startPool,turbo:fast,coverage,runs,passDone,roundDone:best=>passDone(completed,best),stopAfterRun:()=>early,verifying,
         rosterOk:()=>startingIds===host.liveUnits().map(u=>u.id).sort().join(","),mode:mode.value,focus:selected,
         isOpen,name,progress,compare,question:(_,msg)=>{verifying();body.replaceChildren();node(body,"p","sa-note",msg);return wait(false)}});
     }finally{cancel()}

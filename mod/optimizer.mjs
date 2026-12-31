@@ -567,9 +567,19 @@ async function pairPass(board,plan,alive,units,measure,base){
   return pool;
 }
 
+// Deep Optimize goes on by itself until it stops improving, so one search is enough to start with.
+// Mutual Links has no rounds, and without Turbo every search tries something else.
+export const searchesFor=(mode,turbo)=>mode==="Zero Waste"?1:mode==="Mutual Links"?6:turbo?1:3;
+
+// Goes through a list, several at a time when the battles can run next to each other.
+async function each(board,list,fn){
+  const size=board.pool?.size||1;let next=0;
+  await Promise.all(Array.from({length:Math.min(size,list.length)},async()=>{while(next<list.length){const i=next++;if(await fn(list[i],i)===false)next=list.length}}));
+}
+
 async function turboPass(board,plan,alive,units,measure,base){
   board.progress("DPS…");
-  const screening=await measure(plan,40,1);
+  const screening=await measure(plan,40,1),short3=await measure(plan,20,3);
   const dual=board.mode==="Dual Carry"&&board.secondary;
   const {pool,report}=await scanTurbo(plan,dual?{...board,coverage:null}:board,units,screening.byId,alive);
   if(board.mode==="Dual Carry"&&board.secondary){
@@ -577,16 +587,16 @@ async function turboPass(board,plan,alive,units,measure,base){
     pool.push(...second.pool);
     board.coverage?.({...report,positions:report.positions+" + "+second.report.positions,screened:pool.length});
   }
-  for(const [i,t] of pool.entries()){
+  await each(board,pool,async(t,i)=>{
     board.progress("Short simulations",i+1,pool.length);
-    t.value=objective(board,await measure(t,40,1),screening);
-  }
+    t.value=objective(board,await measure(t,20,3),short3);
+  });
   const top=pool.sort((a,b)=>b.value-a.value||a.moved-b.moved).slice(0,5);
-  for(const [i,t] of top.entries()){
+  await each(board,top,async(t,i)=>{
     board.progress("Verifying finalists",i+1,top.length);
     t.stats=await measure(t,120,5);
     t.value=objective(board,t.stats,base);
-  }
+  });
   return top.sort((a,b)=>b.value-a.value||a.moved-b.moved);
 }
 
@@ -680,27 +690,30 @@ export function finalSwaps(plan,board,units,dps,keep,{limit=600,perPlace=16}={})
 }
 
 // Tries those swaps in the simulator and keeps the ones that really help, one after another.
-async function finalRound(from,board,units,measure,baseline,keep,budget=60000){
+async function finalRound(from,board,units,measure,baseline,keep,{budget=45000,limit=200}={}){
   if(!board.linkValue)return null;
   board.progress("Final round");
-  const quick=await measure(from,40,1),started=performance.now(),found=[];
+  // Luck decides a single battle, however long it is. A few tell much more,
+  // and 40 seconds is enough for buffs that build up.
+  const quick=await measure(from,40,1),short3=await measure(from,40,3),started=performance.now(),found=[];
   const swapped=(plan,[a,b])=>{
     const cells=plan.cells.slice(),i=cells.indexOf(a),j=cells.indexOf(b);
     cells[i]=b;cells[j]=a;
     const model=board.analyse(cells,plan.elements);
     return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length};
   };
-  const swaps=finalSwaps(from,board,units,quick.byId,keep);
-  for(const [i,pair] of swaps.entries()){
-    if(performance.now()-started>budget)break;
+  const swaps=finalSwaps(from,board,units,quick.byId,keep,{limit});
+  await each(board,swaps,async(pair,i)=>{
+    if(performance.now()-started>budget)return false;
     board.progress("Final round · trying swaps",i+1,swaps.length);
     const t=swapped(from,pair);
-    if(!t)continue;
-    const stats=await measure(t,40,1),value=objective(board,stats,quick);
-    if(value>1&&safe(stats,quick,board))found.push({pair,value});
-  }
+    if(t)found.push({pair,t,value:objective(board,await measure(t,40,3),short3)});
+  });
   found.sort((x,y)=>y.value-x.value);
-  const top=found.slice(0,12),moved=new Set();
+  const top=found.filter(x=>x.value>1).slice(0,8);
+  // Measured next to each other first. The loop below then mostly finds them ready.
+  if(board.pool)await each(board,top,x=>measure(x.t,120,5).then(()=>{}));
+  const moved=new Set();
   let best=null,stats=from.stats||baseline,value=objective(board,stats,baseline);
   for(const [i,{pair}] of top.entries()){
     board.progress("Final round · checking swaps",i+1,top.length);
@@ -714,7 +727,96 @@ async function finalRound(from,board,units,measure,baseline,keep,budget=60000){
   return best;
 }
 
+// Puts the carry in the middle and picks, place by place, whoever makes her strongest in a simulated
+// battle. Only this small group fights, so every try takes a few milliseconds.
+async function buildAround(board,snapshot,plan,carry,alive,budget=60000){
+  const {slots,ids,valid,links}=geometry(plan,board.analyse),at=new Map(slots.map((p,j)=>[p,j])),started=performance.now();
+  const me=ids.indexOf(carry),middle=Math.floor(slots.length/10)*5+2;
+  const home=slots.filter(p=>valid[me][at.get(p)]).sort((a,b)=>Math.abs(a-middle)-Math.abs(b-middle))[0];
+  if(home===undefined)return new Map();
+  const group=new Map([[home,carry]]),control={sliceMs:12,cancelled:()=>!alive()};
+  async function strength(cells){
+    const positions=new Map([...cells].map(([p,id])=>[id,p]));
+    const units=Object.fromEntries([...positions].map(([id,position])=>[id,{...snapshot.state.units[id],position,element:plan.elements[id]}]));
+    const small=[];if(board.pool)for(const [p,id] of cells)small[p]=id;
+    const dps=board.pool?await board.pool.run({cells:Array.from(small,id=>id||null),elements:plan.elements},40,3,true):
+      await snapshot.estimateDpsByUnit({...snapshot.state,units},40,{positions,samples:1},snapshot.combat,control);
+    if(!dps||!alive())throw Error("Cancelled");
+    return dps.get(carry)||0;
+  }
+  // Places from which someone can reach one of these.
+  const feeding=targets=>slots.filter((p,j)=>p!==home&&ids.some((_,i)=>i!==me&&valid[i][j]&&links[i][j].some(x=>targets.has(x))));
+  const near=feeding(new Set([home])).sort((a,b)=>Math.abs(a-home)-Math.abs(b-home));
+  const far=feeding(new Set(near)).filter(p=>!near.includes(p)).sort((a,b)=>Math.abs(a-home)-Math.abs(b-home));
+  let best=await strength(group),tried=0;
+  for(let sweep=0;sweep<4;sweep++){
+    const before=best;
+    for(const p of [...near,...far]){
+      const j=at.get(p),used=new Set(group.values());
+      let pick=null;
+      await each(board,ids,async(id,i)=>{
+        if(used.has(id)||!valid[i][j]||!links[i][j].some(x=>x!==p&&group.has(x)))return;
+        if(performance.now()-started>budget)return false;
+        if(++tried%25===0)board.progress("Building around "+board.name(carry)+" · "+group.size+" placed");
+        const value=await strength(new Map(group).set(p,id));
+        if(value>best*1.0005){best=value;pick=id}
+      });
+      if(pick)group.set(p,pick);
+    }
+    // The same people, but in each other's places.
+    for(const [a,x] of group)for(const [b,y] of group){
+      if(a>=b||x===carry||y===carry||group.get(a)!==x||group.get(b)!==y)continue;
+      const i=ids.indexOf(x),k=ids.indexOf(y);
+      if(!valid[i][at.get(b)]||!valid[k][at.get(a)])continue;
+      const value=await strength(new Map(group).set(a,y).set(b,x));
+      if(value>best*1.0005){best=value;group.set(a,y).set(b,x);break}
+    }
+    if(best<before*1.01||performance.now()-started>budget)break;
+  }
+  return group;
+}
+
+// An empty board, filled around the carry and then by the game's own Auto. Nothing of the
+// current formation counts: everyone is measured alone, far from the others, with her own first element.
+export async function freshPlan(board,plan,alive){
+  const snapshot=board.snapshot(),ids=plan.cells.filter(Boolean).sort(),elements={},positions=new Map(ids.map((id,i)=>[id,i*20+2]));
+  const units=Object.fromEntries(ids.map((id,i)=>{
+    const u=snapshot.state.units[id];elements[id]=u.elementOptions?.[0]||u.element;
+    return [id,{...u,position:i*20+2,element:elements[id]}];
+  }));
+  const dps=await snapshot.estimateDpsByUnit({...snapshot.state,units},40,{positions,samples:1},snapshot.combat,{sliceMs:12,cancelled:()=>!alive()});
+  if(!dps||!alive())throw Error("Cancelled");
+  const waiting=[...ids].sort((a,b)=>(dps.get(b)||0)-(dps.get(a)||0));
+  const auto=placed=>{
+    const seated=new Set(placed.values());
+    return Array.from(board.arrange(plan.cells.map((_,p)=>placed.get(p)||null),elements,waiting.filter(id=>!seated.has(id))),id=>id||null);
+  };
+  let cells=auto(new Map());
+  if(snapshot.linkTools)cells=auto(await buildAround(board,snapshot,{cells,elements},board.focus||waiting[0],alive));
+  if(cells.filter(Boolean).length!==ids.length||new Set([...cells.filter(Boolean),...ids]).size!==ids.length)throw Error("Auto left someone out");
+  return {cells,elements};
+}
+
 export async function search(board,plan,alive){
+  const snapshot=board.startPool?board.snapshot():null;
+  const pool=snapshot?await board.startPool(snapshot,plan).catch(()=>null):null;
+  // Cancel stops the battles right away.
+  const watch=pool&&setInterval(()=>{if(!alive())pool.close()},200);
+  try{return await searchAll({...board,pool,...snapshot?{snapshot:()=>snapshot}:{}},plan,alive)}
+  finally{if(pool){clearInterval(watch);pool.close()}}
+}
+
+async function searchAll(board,plan,alive){
+  if(!board.fresh)return searchPlan(board,plan,alive);
+  board.progress("Fresh start");
+  const blank=await freshPlan(board,plan,alive);
+  const found=await searchPlan({...board,progress:(text,i,n)=>board.progress("Fresh start · "+text,i,n),verifying:null},blank,alive);
+  const seed=found.best||found.candidate||blank;
+  // Only what beats the current formation counts, with the same checks as always.
+  return searchPlan({...board,focus:board.focus||found.focus,secondary:board.secondary||found.secondary,seed},plan,alive);
+}
+
+async function searchPlan(board,plan,alive){
   const runs=parseRuns(board.runs??1);
   if(!runs)throw new RangeError("Enter a positive whole number of runs.");
   const snapshot=board.snapshot();
@@ -754,7 +856,8 @@ export async function search(board,plan,alive){
       focus=pickFocus(first);
     }
     const probe=measured?makeProbe(focus,seconds,board.mode==="Support Network"):null;
-    const byId=await simulate(probe?{...snapshot.combat,saProbe:probe}:snapshot.combat,samples,snapshot.state.equipment);
+    const byId=board.pool&&!probe?await board.pool.run(candidate,seconds,samples):
+      await simulate(probe?{...snapshot.combat,saProbe:probe}:snapshot.combat,samples,snapshot.state.equipment);
     if(!byId||!alive())throw Error("Cancelled");
     if(!focus)focus=pickFocus(byId);
     const team=[...byId.values()].reduce((s,x)=>s+x,0);
@@ -787,8 +890,8 @@ export async function search(board,plan,alive){
   const unused=t=>t.unused??=unusedBoosts(t.cells,board.analyse(t.cells,t.elements).links,snapshot.state.units);
   const rank=(a,b)=>b.value-a.value||unused(a)-unused(b)||a.moved-b.moved||b.rows-a.rows;
   const repairOnly=board.mode==="Zero Waste";
-  const attempts=before?repairs(start,board.analyse,focus,board.linkValue):[];
-  if(before&&!attempts.length)return {before,focus,secondary:board.secondary,start,best:null};
+  const attempts=before&&!board.seed?repairs(start,board.analyse,focus,board.linkValue):[];
+  if(before&&!attempts.length&&!board.seed)return {before,focus,secondary:board.secondary,start,best:null};
   for(const [i,t] of attempts.entries()){
     board.progress("Repairing wasted targets",i+1,attempts.length);
     t.stats=await measure(t,120,5);
@@ -801,15 +904,15 @@ export async function search(board,plan,alive){
   let alternative=attempts[0]||null;
   const provisional=()=>!winner||alternative&&alternative.value>winner.value?alternative:winner;
   const options=[],tested=new Set();
-  for(let pass=0;!repairOnly&&pass<runs;pass++){
+  async function searchFrom(pass,label,linkValue){
     if(!alive())throw Error("Cancelled");
     // The automatic recommendation still respects both DPS checks.
     const seed=board.mode==="Mutual Links"&&pass%2&&alternative?alternative:
       winner||(attempts.length?attempts[pass%attempts.length]:start);
     const floor=winner?.stats||baseline;
     if(tested.size>4096)tested.clear();
-    const found=await (board.mode==="Mutual Links"?pairPass:board.turbo?turboPass:deepPass)({...board,pass,focus,tested,profile:snapshot.profile,
-      progress:(text,i,n)=>board.progress("Run "+(pass+1)+"/"+runs+" · "+text,i,n)
+    const found=await (board.mode==="Mutual Links"?pairPass:board.turbo?turboPass:deepPass)({...board,linkValue,pass,focus,tested,profile:snapshot.profile,
+      progress:(text,i,n)=>board.progress(label+" · "+text,i,n)
     },seed,alive,snapshot.state.units,measure,baseline);
     for(const t of found){
       if((!alternative||rank(t,alternative)<0)&&changed(t)){
@@ -823,21 +926,45 @@ export async function search(board,plan,alive){
     }
     options.sort(rank);
     options.length=Math.min(5,options.length);
+  }
+  if(board.seed){
+    const t={cells:board.seed.cells,elements:board.seed.elements,moved:movedFrom(board.seed.cells,plan.cells),
+      rows:board.analyse(board.seed.cells,board.seed.elements).outlook.filter(x=>x?.full).length};
+    t.stats=await measure(t,120,5);t.value=objective(board,t.stats,baseline);
+    alternative=t;options.push(t);
+    if(safe(t.stats,baseline,board)&&(before||t.value>1)&&!board.analyse(t.cells,t.elements).misses.length)winner=t;
+  }
+  for(let pass=0;!repairOnly&&!board.seed&&pass<runs;pass++){
+    await searchFrom(pass,"Run "+(pass+1)+"/"+runs,board.linkValue);
     board.passDone?.(pass+1,provisional());
     if(board.stopAfterRun?.()||board.rosterOk?.()===false)break;
   }
 
   const carries=[focus,board.secondary].filter(Boolean);
-  if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before)){
-    const polished=await finalRound(winner||start,board,snapshot.state.units,measure,baseline,carries);
-    if(polished){
-      polished.moved=movedFrom(polished.cells,plan.cells);
-      options.push(polished);winner=polished;
+  if(!repairOnly&&!board.seed&&board.mode!=="Mutual Links"&&(winner||!before)){
+    // Every better formation opens up new possibilities. So search again from there, the same as
+    // starting over with it, until a whole round brings almost nothing.
+    const started=performance.now();
+    for(let round=1;round<=12;round++){
+      const was=round>1?winner.value:1,label=round>1?"Round "+round+" · ":"";
+      let linkValue=board.linkValue;
+      if(round>1){
+        if(snapshot.linkTools)linkValue=await receiverValues(snapshot,winner,board,alive);
+        tested.clear();
+        await searchFrom(0,"Round "+round,linkValue);
+      }
+      const polished=await finalRound(winner||start,{...board,linkValue,progress:(text,i,n)=>board.progress(label+text,i,n)},snapshot.state.units,measure,baseline,carries);
+      if(polished){
+        polished.moved=movedFrom(polished.cells,plan.cells);
+        options.push(polished);winner=polished;
+      }
+      if(winner)board.roundDone?.(winner);
+      if(!winner||winner.value<was*1.02||performance.now()-started>150000||board.stopAfterRun?.()||board.rosterOk?.()===false)break;
     }
   }
 
   // Last step: put ability strength to use where it does nothing now, as long as no DPS is lost.
-  if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before)){
+  if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before&&!board.seed)){
     const from=winner||start,tidy=tidyBoosts(from,board,snapshot.state.units,carries);
     if(tidy){
       board.progress("Putting ability strength to use");
@@ -878,6 +1005,7 @@ export async function search(board,plan,alive){
     if(!before&&result.value<=1&&!tidier&&!reasons.length)reasons.push("No gain in the selected score");
     checked.set(t,result);return result;
   }
+  if(board.pool)await each(board,[...new Set([...attempts,winner,...options.sort(rank).slice(0,5),provisional()])].filter(Boolean),t=>verify(t).then(()=>{}));
   let minimal=null;
   for(const t of attempts){
     const verified=await verify(t);

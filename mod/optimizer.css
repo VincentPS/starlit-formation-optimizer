@@ -20,7 +20,7 @@
 #formation-board :is(.sa-bar,.sa-picker) :focus-visible,dialog.sa-report :focus-visible{
   outline:2px solid #ffdf92;outline-offset:-3px;
 }
-#formation-board .sa-bar button.sa-deep{grid-column:4 / 5}
+#formation-board .sa-bar button.sa-deep{grid-column:3 / 5}
 #formation-board .sa-bar button.sa-deep,dialog.sa-report button.sa-deep{
   background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);
   color:#241d49;border-color:#fff1cd;font-weight:800;
@@ -71,8 +71,7 @@ dialog.sa-report button{padding:.65em 1.2em}
 @container (max-width:680px){
   #formation-board .sa-bar .sa-focus{grid-column:span 2}
   #formation-board .sa-bar .sa-mode{grid-column:span 2}
-  #formation-board .sa-bar .sa-runs{grid-column:1 / 3}
-  #formation-board .sa-bar button.sa-deep{grid-column:3 / 5}
+  #formation-board .sa-bar button.sa-deep{grid-column:1 / -1}
 }
 #formation-board .sa-bar button.sa-live {grid-column:1/-1;color:#acf3e0;font-size:.92em;padding:.35em;border-color:#487e8c}
 #formation-board .sa-bar .sa-live[hidden],dialog.sa-report [hidden]{display:none!important}
@@ -88,9 +87,6 @@ dialog.sa-report button:disabled{opacity:.55;cursor:default}
 dialog.sa-report .sa-proposal{color:#ffdf92;background:#161938;border:1px solid #9396d9;border-radius:4px;padding:10px;width:100%;font:inherit}
 dialog.sa-report .sa-proposal:focus-visible{outline:2px solid #ffdf92}
 
-#formation-board .sa-bar .sa-runs{display:flex;align-items:center;min-width:0;gap:.45em;padding-left:.65em;color:#c5cded;background:#1b2049;border:1px solid var(--edge);border-radius:5px}
-#formation-board .sa-bar .sa-runs input.sa-count{width:0;flex:1;height:100%;border:0;box-shadow:none;background:transparent;cursor:text;text-align:center;padding:0 .2em;color:#ffdf92;font-variant-numeric:tabular-nums;color-scheme:dark}
-#formation-board .sa-runs:focus-within{outline:2px solid #ffdf92}
 dialog.sa-review{width:min(650px,95vw);max-height:94vh;overflow:auto}
 dialog.sa-review .sa-controls{display:flex;flex-wrap:wrap;gap:8px}
 dialog.sa-review .sa-controls select{flex:1 1 155px;min-width:0}

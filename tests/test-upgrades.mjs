@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {findUpgrades,rankEqually,upgradesFor,candidates,describe} from "../mod/upgrades.mjs";
+import {findUpgrades,idleDews,rankEqually,upgradesFor,candidates,describe} from "../mod/upgrades.mjs";
 const item=(slot,extra)=>({instanceId:"i"+slot,slot,quality:6,power:1,...extra});
 const unit=(id,level,base,extra)=>({id,constellation:level,baseAttack:base,baseSpeed:1,baseCritRate:0,baseCritMult:1,trait:{type:"x",value:1},element:"fire",...extra});
 const units={a:unit("a",10,100),b:unit("b",10,10),c:unit("c",999,1),d:unit("d",5,2)};
@@ -39,8 +39,8 @@ const plan={cells:["a","b","c","d"],elements:{}},before=JSON.stringify([units,eq
 }
 {
  const closed={...tools,isZenithTierOpen:()=>false},{rows:r,zenith}=await rankEqually({snapshot,tools:closed});
- assert.deepEqual(r.map(x=>x.id),["a","b","d","c"]);assert.equal(r[0].dps,400,"Level 1 with two signatures");assert.equal(zenith,false);assert.equal(r[3].level,999);
- const all=await rankEqually({snapshot,tools});assert.equal(all.zenith,true);assert.equal(all.rows[0].dps,1200,"Zenith for everyone once it is open");
+ assert.deepEqual(r.map(x=>x.id),["a","b","d","c"]);assert.equal(r[0].dps,1200400,"Level 1 with two signatures and 3,000 of each essence");assert.equal(zenith,false);assert.equal(r[3].level,999);
+ const all=await rankEqually({snapshot,tools});assert.equal(all.zenith,true);assert.equal(all.rows[0].dps,1201200,"Zenith for everyone once it is open");assert.equal(all.rows.length,4,"The supporters are not in the list");
  assert.equal(JSON.stringify([units,equipment]),before);
 }
 {
@@ -50,8 +50,31 @@ const plan={cells:["a","b","c","d"],elements:{}},before=JSON.stringify([units,eq
  assert.equal(say({id:"a",kind:"signature",slot:"weapon",gain:.465}),"+46.5% | Your team deals 46.5% more damage | Get Kanade's signature weapon | Drops from Kanade · already your collection target");
  assert.match(say({id:"b",kind:"signature",slot:"weapon",gain:.5}),/set her as collection target$/);
  assert.match(say({id:"b",kind:"zenith",tier:"lr",stock:0,gain:.5}),/Use a Zenith Dew on Kanade \| Drops from LR opponents$/);
- assert.match(say({id:"b",kind:"zenith",tier:"lr",stock:2,gain:.5}),/You have 2 that fits$/);
+ assert.match(say({id:"b",kind:"zenith",tier:"lr",stock:2,gain:.5}),/You have 2 that fit$/);
+ assert.match(say({id:"b",kind:"zenith",tier:"c",stock:1,gain:.5}),/You have 1 that fits$/);
+ assert.match(Object.values(describe({id:"b",kind:"zenith",tier:"c",stock:2,gain:.5,swap:[9,1],other:"x"},"Hina",{mana:1,other:"Nebia"})).join(" | "),/Use a Zenith Dew on Hina \| You have 2 that fit · swap her with Nebia$/);
  const r=await findUpgrades({snapshot,plan,links:[],tools});assert.ok(r.list.every(x=>!x.unit&&!x.equipment));assert.equal(r.list.find(x=>x.kind==="q7").item.quality,6);
+}
+{
+ // The carry stands at 2 and her neighbours at 1 and 3 make her stronger. "far" does nothing where she stands now.
+ const cells=["w","n","carry","m","v",...Array(10).fill(null),"far"],people=Object.fromEntries(cells.filter(Boolean).map(id=>[id,unit(id,1,id==="carry"?1000:1,{trait:{type:"x",value:id==="n"?3:1}})]));
+ const near=c=>[1,3].filter(i=>c[i]).map(i=>({from:i,to:2})),analyse=c=>({links:near(c)});
+ const sim=async(state,seconds,{positions})=>{
+   const at=new Map([...positions].map(([id,p])=>[p,id])),boost=[1,3].reduce((x,p)=>x*(state.units[at.get(p)]?.trait.value||1),1);
+   return new Map(Object.values(state.units).map(u=>[u.id,u.baseAttack*(u.id==="carry"?boost:1)]));
+ };
+ const only={...tools,hasSignature:()=>false,zenithTier:u=>u.id==="far"?"c":"lr",isZenithTierOpen:(g,t)=>t==="c",zenithStock:(g,t)=>t==="c"?2:0,writeZenith:u=>{u.trait.value=9;return true}};
+ const shot={...snapshot,state:{units:people,equipment:{byUnit:{}}},maxLevel:1,estimateDpsByUnit:sim},plan={cells,elements:{}};
+ const [x,...more]=(await findUpgrades({snapshot:shot,plan,links:near(cells),analyse,tools:only})).list;
+ assert.equal(more.length,0);assert.equal(x.id,"far");assert.deepEqual(x.swap,[15,3]);assert.equal(x.other,"m","Takes the place of whoever helps least");
+ assert.ok(Math.abs(x.gain-24000/3004)<.02);
+ assert.equal((await findUpgrades({snapshot:shot,plan,links:near(cells),tools:only})).list.length,0,"No use where she stands");
+ const facts={...only,ZENITH_TIERS:["c","uc"],ZENITH:{perTier:10},zenithCount:()=>5};
+ assert.deepEqual(idleDews([],facts,game),["You have 2 C Zenith Dews, but nobody makes this formation clearly stronger with one right now. Using one still counts: 10 C characters with Zenith open the next tier (UC), and you have 5."]);
+ assert.deepEqual(idleDews([{kind:"zenith",tier:"c"}],facts,game),[]);assert.deepEqual(idleDews([],only,game),[]);
+ // Moving alone already gives everything: then the dew gets no credit.
+ people.far.trait.value=9;
+ assert.equal((await findUpgrades({snapshot:shot,plan,links:near(cells),analyse,tools:only})).list.length,0);
 }
 await assert.rejects(findUpgrades({snapshot,plan,links:[],tools,alive:()=>runs<30}),/Cancelled/);
 {
@@ -60,4 +83,4 @@ await assert.rejects(findUpgrades({snapshot,plan,links:[],tools,alive:()=>runs<3
  assert.deepEqual(candidates(cells,links,new Map([["a",9],["gone",99]]),{top:1}),["a","c","d"]);
  assert.equal(candidates(cells,links,new Map([["a",9]]),{top:1,limit:2}).length,2);
 }
-console.log("PASS upgrade advice: levels, signatures, Q7, Zenith, equal cost, order, feeders, level 1 ranking, cancel and unchanged save");
+console.log("PASS upgrade advice: levels, signatures, Q7, Zenith, equal cost, order, feeders, Zenith from anywhere, equal ranking, cancel and unchanged save");

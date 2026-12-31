@@ -20,7 +20,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.0 was checked against game version **1.3.1**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.1 was checked against game version **1.3.1**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -65,24 +65,23 @@ Press Play in Steam and the launcher backs up your save, prepares the mod and st
 
 ### Formation optimizer
 
-Open **Formation** in the game. The mod adds the bar with the character, goal, runs and Deep Optimize.
+Open **Formation** in the game. The mod adds the bar with the character, goal and Deep Optimize.
 
-<img src="docs/images/board.webp" alt="Formation screen with eight numbered highlights: From current, character, goal, runs, Deep Optimize, Use this formation, Share code and Upgrade advice">
+<img src="docs/images/board.webp" alt="Formation screen with seven numbered highlights: From current, character, goal, Deep Optimize, Use this formation, Share code and Upgrade advice">
 
 1. Click **From current** to start with the formation you use now.
 2. Pick the character you want to boost.
 3. Pick a goal.
-4. Choose the number of runs. More runs take longer.
-5. Click **Deep Optimize**. When it's done, compare the results and click **Preview formation**.
-6. Click **Use this formation** to save it. Until then, your formation stays as it was.
+4. Click **Deep Optimize**. When it's done, compare the results and click **Preview formation**.
+5. Click **Use this formation** to save it. Until then, your formation stays as it was.
 
-[Share code](#share-code) (7) and [Upgrade advice](#upgrade-advice) (8) are explained below.
+[Share code](#share-code) (6) and [Upgrade advice](#upgrade-advice) (7) are explained below.
 
-For a first try, use **Balanced** and **1 run**, with **Turbo** on. It ends with a final round that tries hundreds of swaps around your strongest characters and everyone who buffs them. That adds about a minute.
+For a first try, use **Balanced** with **Turbo** on. It tries hundreds of swaps around your strongest characters and everyone who buffs them, and searches again from every better formation until it stops improving. That usually takes about a minute, and longer on a slower PC or when there is a lot to win. **Finish after this round** ends it earlier.
 
 Ability strength does nothing for a character whose own ability also gives ability strength. The game doesn't show that as wasted, but the optimizer does, and it moves those characters to a better place when that costs no DPS.
 
-After step 5 you see your current formation next to the suggested one:
+After step 4 you see your current formation next to the suggested one:
 
 <img src="docs/images/compare.png" width="560" alt="Results window comparing the estimated DPS of the current and suggested formation">
 
@@ -104,8 +103,8 @@ Not sure who to invest in next? Open **Formation** and click **Upgrade advice**.
 
 <img src="docs/images/advice.webp" width="560" alt="Upgrade advice window with the best upgrade at the top and a list of others below">
 
-- **Next upgrade** tries upgrades on your most important characters and shows how much DPS each one adds to your team: levels, a signature item, Q7 and Zenith Dew. Levels all cost the same mana, so you can compare them. It doesn't count how long something takes to farm.
-- **Best carries** compares everyone as if they had the same level and gear, so you see who is worth investing in and not who you leveled most. It shows who hits hardest alone, at level 1 and in average Q6 gear with signatures (and Zenith, once you have unlocked it), without favorite, essences, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.
+- **Next upgrade** tries upgrades on your most important characters and shows how much DPS each one adds to your team: levels, a signature item, Q7 and Zenith Dew. Levels all cost the same mana, so you can compare them. It doesn't count how long something takes to farm. For Zenith Dew it looks at your whole formation, also in a place next to your strongest character, because a weak character can become a great buffer.
+- **Best carries** compares everyone as if they had the same level and gear, so you see who is worth investing in and not who you leveled most. Everyone is at level 1 in average Q6 gear with signatures (and Zenith, once you have unlocked it), with 3,000 of each essence and the buffs of a strong team, but without favorite, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.
 
 It only calculates and never changes anything. The numbers are estimates from the game's own simulator.
 
@@ -148,9 +147,9 @@ Sends your characters against the Satellite Angels one by one, until the game's 
 <img src="docs/images/angels.webp" alt="Satellite Angels screen with two numbered highlights: the Solo tab and Auto Angels (Solo)">
 
 1. Open the details of any character, click the **Angel** slot and choose **Solo**.
-2. Click **Auto Angels (Solo)**. It uses the game's own estimate to start with whoever gets furthest. A character who gets a stronger angel goes again if she can beat more.
+2. Click **Auto Angels (Solo)**. It uses the game's own estimate to start with the strongest. A character who gets a stronger angel goes again if she can beat more.
 
-It stops at 30 members, or when nobody can beat more Angels. Then make your characters stronger and try again. Click **Stop** whenever you like. Every fight takes about 20 seconds, so with a lot of characters it can take more than an hour. Normal battles wait meanwhile.
+It stops at 30 members, or when nobody can beat more Angels. Then make your characters stronger and try again. **Who is closest?** shows who almost beats all 10 Angels and how much more damage she needs. Angels and demons themselves don't count for the 30. Click **Stop** whenever you like. Every fight takes about 20 seconds, so with a lot of characters it can take more than an hour. Normal battles wait meanwhile.
 
 ### Opponent search
 

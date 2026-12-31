@@ -2,19 +2,24 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 // The two game modules are replaced by small stand-ins.
 const stand=`const G=globalThis.game;export const SOLO_ALL={members:30},soloAllIds=s=>Object.keys(s.units).filter(id=>(s.best[id]||0)<3),soloAllOpen=()=>G.open,
-soloReach=(s,u)=>{G.fights++;return u.power+(s.worn[u.id]||0)*50},isSpecialUnit=id=>id==="angel",raidMemberIds=()=>[],satelliteBest=(s,id)=>s.best[id]||0,
-satelliteDefinition=()=>({base:3,angels:[{total:100},{total:200},{total:300},{total:999}]}),satelliteEquipped=(s,id)=>s.worn[id]?{order:s.worn[id]}:null;`;
+soloReach=(s,u)=>{G.fights++;return Math.min(300,u.power+(s.worn[u.id]||0)*50)},isSpecialUnit=id=>id==="angel",soloFight=(s,u,b,r,o)=>{if(o.goal!==Infinity||o.seconds!==20)throw Error("goal");return u.power},raidMemberIds=()=>[],satelliteBest=(s,id)=>s.best[id]||0,
+satelliteDefinition=()=>({base:3,duration:20,angels:[{total:100},{total:200},{total:300},{total:999}]}),satelliteEquipped=(s,id)=>s.worn[id]?{order:s.worn[id]}:null;`;
 globalThis.game={open:false,fights:0};
 const url=code=>"data:text/javascript,"+encodeURIComponent(code),fake=url(stand);
 const source=readFileSync(new URL("../mod/auto-solo.mjs",import.meta.url),"utf8").replace("../systems/satellite-all.js",fake).replace("../systems/satellite.js",fake);
-const {createSolo,createPicker}=await import(url(source));
+const {createSolo,createPicker,createEstimates,closest,needText}=await import(url(source));
 const settle=()=>new Promise(done=>setTimeout(done));
 {
- const state={units:Object.fromEntries([["weak",50],["mid",240],["top",320],["angel",999],["full",999],["same",150]].map(([id,power])=>[id,{id,power}])),best:{full:3,same:1},worn:{},satellite:null};
+ const state={units:Object.fromEntries([["weak",50],["mid",240],["ten",301],["top",9000],["angel",999],["full",999],["same",150]].map(([id,power])=>[id,{id,power}])),best:{full:3,same:1},worn:{},satellite:null};
  state.satellite=state;
- const next=createPicker(state,()=>({}),async()=>{}),done=new Set();
- let pick=await next(done);assert.equal(pick.id,"top");assert.equal(pick.left,2,"Only characters who beat their own record");
- const before=game.fights;done.add("top");pick=await next(done);assert.equal(pick.id,"mid");assert.equal(game.fights,before,"Estimates are reused");
+ const all=createEstimates(state,()=>({}),async()=>{}),next=createPicker(all),done=new Set();
+ let pick=await next(done);assert.equal(pick.id,"top");assert.equal(pick.left,3,"Only characters who beat their own record");
+ assert.deepEqual((await all()).map(x=>x.id),["top","ten","mid","same","weak"],"Strongest first, also past the last angel");
+ const near=closest(await all());assert.equal(near.ready,2);assert.deepEqual(near.short.map(x=>x.id+" "+needText(x.need)),["mid Needs 1.3× damage","same Needs 2.0× damage","weak Needs 6.0× damage"]);
+ assert.equal(closest(await all(),1).short.length,1);
+ assert.equal(needText(1234.5),"Needs 1,235× damage");assert.equal(needText(Infinity),"No damage yet");
+ done.add("top");pick=await next(done);assert.equal(pick.id,"ten");state.best.ten=3;
+ const before=game.fights;pick=await next(done);assert.equal(pick.id,"mid");assert.equal(game.fights,before,"Estimates are reused");
  done.add("mid");assert.equal(await next(done),null);
  done.delete("mid");state.best.mid=2;assert.equal(await next(done),null);
  state.worn.mid=2;pick=await next(done);assert.equal(pick.id,"mid","Goes again with a new angel");assert.equal(pick.count,3);

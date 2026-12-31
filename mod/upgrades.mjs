@@ -48,15 +48,52 @@ export function upgradesFor(unit,{state,game,tools,manaFor,maxLevel,budget}){
  return list;
 }
 
+// A Zenith Dew can turn anyone into a strong buffer, so look past the strongest characters too.
+// Whoever fits a dew you already have goes first.
+function zenithFor(cells,done,units,options,limit=60){
+ const seen=new Set(done);
+ return cells.filter(id=>id&&!seen.has(id)&&units[id]?.constellation>0)
+   .flatMap(id=>upgradesFor(units[id],{...options,budget:0}).filter(x=>x.kind==="zenith"))
+   .sort((a,b)=>(b.stock>0)-(a.stock>0)).slice(0,limit);
+}
+
+// The same Zenith Dew, but with her standing where her ability reaches the strongest character.
+function closerPlaces(changes,cells,elements,analyse,carry,limit=120){
+ const to=cells.indexOf(carry),row=Math.floor(to/5),list=[];
+ for(const change of [...changes].sort((a,b)=>(b.stock>0)-(a.stock>0))){
+   const from=cells.indexOf(change.id);
+   if(change.id===carry||analyse(cells,elements).links.some(l=>l.from===from&&l.to===to))continue;
+   for(let at=Math.max(0,(row-1)*5);at<Math.min(cells.length,(row+2)*5);at++){
+     if(at===to||at===from)continue;
+     const moved=[...cells];moved[at]=change.id;moved[from]=cells[at];
+     if(!analyse(moved,elements).links.some(l=>l.from===at&&l.to===to))continue;
+     list.push({...change,swap:[from,at],other:cells[at]||null});
+     if(list.length===limit)return list;
+   }
+ }
+ return list;
+}
+
 // What to do, what it costs and what it brings, in plain words.
-export function describe(x,name,{mana,crystals=0,q7Cost=100,targets=[]}){
+export function describe(x,name,{mana,crystals=0,q7Cost=100,targets=[],other=""}){
  const double=x.gain>=1,percent=(100*x.gain).toFixed(x.gain<.1?2:1);
  const said={short:double?"×"+(1+x.gain).toFixed(1):"+"+percent+"%",
    long:double?"Your team deals "+(1+x.gain).toFixed(1)+"× the damage":"Your team deals "+percent+"% more damage"};
  if(x.kind==="level")return {...said,title:"Level "+name+" from "+x.from+" to "+x.to,cost:mana.toLocaleString("en")+" mana"};
  if(x.kind==="q7")return {...said,title:"Make "+name+"'s "+x.slot+" Q7",cost:q7Cost+" reforge crystals per try · you have "+crystals.toLocaleString("en")};
- if(x.kind==="zenith")return {...said,title:"Use a Zenith Dew on "+name,cost:x.stock>0?"You have "+x.stock+" that fits":"Drops from "+({angel:"angels",demon:"demons"}[x.tier]||x.tier.toUpperCase()+" opponents")};
+ if(x.kind==="zenith")return {...said,title:"Use a Zenith Dew on "+name,cost:(x.stock>0?"You have "+x.stock+" that fit"+(x.stock===1?"s":""):"Drops from "+({angel:"angels",demon:"demons"}[x.tier]||x.tier.toUpperCase()+" opponents"))+
+   (x.swap?" · "+(other?"swap her with "+other:"move her next to your carry"):"")};
  return {...said,title:"Get "+name+"'s signature "+x.slot,cost:"Drops from "+name+" · "+(targets.includes(x.id)?"already your collection target":"set her as collection target")};
+}
+
+// You have a dew, but nobody makes the team clearly stronger with it. Say so, and what it is still good for.
+export function idleDews(list,tools,game){
+ const order=tools.ZENITH_TIERS||[],need=tools.ZENITH?.perTier||10;
+ return order.filter(tier=>tools.zenithStock(game,tier)>0&&tools.isZenithTierOpen(game,tier)&&!list.some(x=>x.kind==="zenith"&&x.tier===tier)).map(tier=>{
+   const stock=tools.zenithStock(game,tier),count=tools.zenithCount?.(game,tier),next=order[order.indexOf(tier)+1],T=tier.toUpperCase();
+   return "You have "+stock+" "+T+" Zenith Dew"+(stock===1?"":"s")+", but nobody makes this formation clearly stronger with one right now."+
+     (next&&count<need?" Using one still counts: "+need+" "+T+" characters with Zenith open the next tier ("+(next==="angel"?"angels":next.toUpperCase())+"), and you have "+count+".":"");
+ });
 }
 
 // The strongest characters and everyone who feeds them, up to two steps away.
@@ -77,16 +114,22 @@ function simulator(snapshot,plan,alive){
  const units=Object.fromEntries(Object.values(snapshot.state.units).map(u=>[u.id,{...u,position:place.get(u.id),element:plan.elements[u.id]||u.element}]));
  const control={sliceMs:12,cancelled:()=>!alive()};
  return {units,async run(change,seconds,samples){
-   const all={...units,...(snapshot.state.lodgers||{})};
-   if(change?.unit)all[change.id]={...change.unit,position:units[change.id].position,element:units[change.id].element};
+   const all={...units,...(snapshot.state.lodgers||{})},at=new Map(place);
+   if(change?.unit)all[change.id]={...change.unit,element:units[change.id].element};
+   if(change?.swap){
+     const [from,to]=change.swap,who=plan.cells[from];
+     at.set(who,to);
+     if(plan.cells[to])at.set(plan.cells[to],from);
+   }
+   for(const [id,position] of at)if(all[id])all[id]={...all[id],position};
    const byId=await snapshot.estimateDpsByUnit({...snapshot.state,units:all,equipment:change?.equipment||snapshot.state.equipment},
-     seconds,{positions:place,samples},snapshot.combat,control);
+     seconds,{positions:at,samples},snapshot.combat,control);
    if(!byId||!alive())throw Error("Cancelled");
    return {byId,team:[...byId.values()].reduce((a,b)=>a+b,0)};
  }};
 }
 
-export async function findUpgrades({snapshot,plan,links,tools,alive=()=>true,progress=()=>{},finalists=10}){
+export async function findUpgrades({snapshot,plan,links,analyse,tools,alive=()=>true,progress=()=>{},finalists=10}){
  const sim=simulator(snapshot,plan,alive);
  progress("Measuring your formation");
  const quick=await sim.run(null,40,1);
@@ -95,38 +138,63 @@ export async function findUpgrades({snapshot,plan,links,tools,alive=()=>true,pro
  // Levels are compared at equal cost: 25 levels for the strongest character.
  let budget=0;
  for(let i=0,at=Math.min(sim.units[ids[0]].constellation,maxLevel-1);i<25;i++)budget+=manaFor(Math.min(maxLevel-1,at+i));
- const all=ids.flatMap(id=>upgradesFor(sim.units[id],{state,game,tools,manaFor,maxLevel,budget}));
+ const options={state,game,tools,manaFor,maxLevel,budget};
+ let all=ids.flatMap(id=>upgradesFor(sim.units[id],options));
+ all.push(...zenithFor(plan.cells,ids,sim.units,options));
+ if(analyse)all.push(...closerPlaces(all.filter(x=>x.kind==="zenith"),plan.cells,plan.elements,analyse,ids[0]));
+ const tried=all.length;
  for(const [i,change] of all.entries()){
-   progress("Trying upgrades",i+1,all.length);
+   progress("Trying upgrades",i+1,tried);
    change.gain=(await sim.run(change,40,1)).team/quick.team-1;
  }
+ // One Zenith entry per character: where she helps most.
+ const place=new Map();
+ for(const x of all)if(x.kind==="zenith"&&!(place.get(x.id)?.gain>=x.gain))place.set(x.id,x);
+ all=all.filter(x=>x.kind!=="zenith"||place.get(x.id)===x);
  const best=Object.keys(kinds).flatMap(kind=>all.filter(x=>x.kind===kind&&x.gain>0).sort((a,b)=>b.gain-a.gain).slice(0,finalists));
  progress("Checking the best ones",0,best.length);
  const base=await sim.run(null,120,5);
  const result=[];
  for(const [i,change] of best.entries()){
    progress("Checking the best ones",i+1,best.length);
-   const gain=(await sim.run(change,120,5)).team/base.team-1;
+   // Moving someone can help by itself. That part is not thanks to the dew.
+   const moved=change.swap?(await sim.run({swap:change.swap},120,5)).team:0;
+   const gain=(await sim.run(change,120,5)).team/Math.max(base.team,moved)-1;
    const {unit,equipment,...shown}=change;
    if(gain>=.0005)result.push({...shown,gain});
  }
- return {list:result.sort((a,b)=>b.gain-a.gain),budget,characters:ids.length,tried:all.length};
+ return {list:result.sort((a,b)=>b.gain-a.gain),budget,characters:ids.length,tried};
 }
 
-// Everyone alone at level 1 with average Q6 gear: no team, favorite, essences, relics, stars or pins.
+// What everyone gets in the comparison: the same essences, and the buffs of a good team.
+// Buffs of the same kind add up in the game, so without a team whoever buffs herself looks too strong.
+export const fair={essences:3000,buffs:{attack_mult:11,speed_mult:11,crit_mult:11}};
+const essences={attack:100,speed:1,critRate:.02,critMult:.01};
+// They share one place, two rows above her. The last one there has no ability: it catches whatever
+// reaches that place, so nobody can make her own team buffs stronger.
+const supportersFor=(element,at)=>[...Object.entries(fair.buffs),["none",0]].map(([type,value])=>({id:"supporter-"+type,rare:1,constellation:1,element,
+ baseAttack:0,baseSpeed:5000,baseCritRate:0,baseCritMult:1,position:at-10,
+ trait:type==="none"?null:{type,value,target:"down_2",duration:9999,procChance:1}}));
+
+// Everyone at level 1 with average Q6 gear, the same essences and the same team buffs: no favorite, relics, stars or pins.
 // Once Zenith is open in the game everyone gets it here, so nobody is ahead because of it.
 export async function rankEqually({snapshot,tools,alive=()=>true,progress=()=>{}}){
  const control={sliceMs:12,cancelled:()=>!alive()},{state}=snapshot,rows=[],zenith=tools.isZenithTierOpen(snapshot.game,"c");
  const units=[...Object.values(state.units),...Object.values(state.lodgers||{})];
- const combat={...snapshot.combat,getBaseStats:u=>({attack:u.baseAttack,speed:u.baseSpeed,critRate:Math.min(100,u.baseCritRate),critMult:u.baseCritMult})};
+ const n=fair.essences;
+ const own=u=>({attack:u.baseAttack+n*essences.attack,speed:u.baseSpeed+n*essences.speed,
+   critRate:Math.min(100,u.baseCritRate+n*essences.critRate),critMult:u.baseCritMult+n*essences.critMult});
+ const plain=u=>({attack:u.baseAttack,speed:u.baseSpeed,critRate:u.baseCritRate,critMult:u.baseCritMult});
+ const combat={getBaseStats:u=>u.id.startsWith("supporter-")?plain(u):own(u),getRowBonuses:()=>new Map()},at=12;
  for(const [i,unit] of units.entries()){
    progress("Comparing characters",i+1,units.length);
    const items=slots.map(slot=>averageItem(tools,unit,slot));
-   const alone={...unit,constellation:1,position:0,host:null,favoriteSeconds:0,trait:unit.trait&&{...unit.trait}};
+   const alone={...unit,constellation:1,position:at,host:null,favoriteSeconds:0,trait:unit.trait&&{...unit.trait}};
    if(zenith)tools.writeZenith(alone);
-   const byId=await snapshot.estimateDpsByUnit({...state,units:{[unit.id]:alone},achievements:null,relics:null,sacraments:null,stars:null,pinboard:null,satellite:null,asterism:null,
+   const team=supportersFor(alone.element,at);
+   const byId=await snapshot.estimateDpsByUnit({...state,units:Object.fromEntries([alone,...team].map(u=>[u.id,u])),achievements:null,relics:null,sacraments:null,stars:null,pinboard:null,satellite:null,asterism:null,
      equipment:{byUnit:{[unit.id]:{items,equipped:{weapon:items[0].instanceId,jewel:items[1].instanceId}}}}},
-     120,{positions:new Map([[unit.id,0]]),samples:3},combat,control);
+     120,{positions:new Map([alone,...team].map(u=>[u.id,u.position])),samples:10},combat,control);
    if(!byId||!alive())throw Error("Cancelled");
    rows.push({id:unit.id,level:unit.constellation,dps:byId.get(unit.id)||0});
  }

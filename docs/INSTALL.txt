@@ -37,8 +37,10 @@ UPGRADE ADVICE
 Open Formation and click Upgrade advice. Next upgrade tries levels, signature
 items, Q7 and Zenith Dew on your most important characters and shows the extra
 team DPS of each. Levels all cost the same mana. Farming time is not counted.
-Best carries shows who hits hardest alone, at level 1 in average Q6 gear with
-signatures and without other bonuses. It only calculates and changes nothing.
+Zenith Dew is tried on your whole formation, also next to your strongest character.
+Best carries shows who hits hardest at level 1 in average Q6 gear with signatures,
+when everyone gets 3,000 of each essence and the buffs of a strong team. It only
+calculates and changes nothing.
 
 SHARE CODE
 Open Formation and click Share code to copy your formation as text, or to paste
@@ -49,8 +51,8 @@ draft. Undo brings your own formation back.
 AUTO ANGELS (SOLO)
 Open the details of any character, click the Angel slot, choose Solo and click
 Auto Angels (Solo). Characters fight the Satellite Angels alone, one after another,
-starting with whoever gets furthest according to the game's own estimate. A
-character who gets a stronger angel goes again if she can beat more. It stops
+the strongest first according to the game's own estimate. Who is closest? shows who
+almost beats all 10 Angels and how much more damage she needs. A character who gets a stronger angel goes again if she can beat more. It stops
 when 30 characters have beaten all Angels, because the game's own Challenge with
 everyone button unlocks then, or when nobody can beat more. With a lot of
 characters that can take more than an hour. Normal battles, drops and recruits
@@ -153,18 +155,19 @@ These are simulator metrics. Live Validation measures focus and team DPS only.
 Use anyway previews a rejected candidate, including in Turbo.
 
 DEEP OPTIMIZE
-Turbo is on by default. Once wasted targets are repaired, each run scores
+Turbo is on by default. Once wasted targets are repaired, each search scores
 all legal pair swaps and all reachable focus placements on the occupied
 cells, including placements that need a cycle. These scores use a quick
 approximation, then up to 21 candidates per carry get short combat simulations and
-up to five per run get longer comparisons. After the last run, a final round
-tries up to 600 swaps around the characters that matter most and keeps those
-that raise your score. That adds about a minute. The final DPS checks use the
+up to five per search get longer comparisons. After that, a final round
+tries up to 200 swaps around the characters that matter most and keeps those
+that raise your score. Then it searches again
+from every better formation until it stops improving. That usually takes about a
+minute, longer on a slower PC. The final DPS checks use the
 game simulator. Counts shown refer to the latest scan. No global optimum
 or live DPS gain is guaranteed. Turn Turbo off for the classic search.
-Start with 1 to 6 runs. Larger counts take more time. Click Deep Optimize.
-Finish after run keeps the completed results for verification. Cancel discards them.
-The board remembers the number you selected.
+You no longer choose a number of runs. Finish after this round stops earlier and
+keeps what it found. Cancel discards it.
 First repair wasted targets with the fewest moves on the occupied cells.
 When available, choose Minimum moves or Deep Optimize in the results.
 The progress score is provisional. Compare the first 5 samples, the extra
@@ -174,7 +177,7 @@ Preliminary winner and click Use anyway to preview it with a warning.
 Zero wasted targets and explicit Custom constraints remain required.
 Undo reverts the draft. Only Use this formation saves it.
 With Turbo off, Experimental mode also offers Validate live.
-Each run builds on the best zero-waste draft found so far. Compare the final
+Each search builds on the best zero-waste draft found so far. Compare the final
 proposal with your original formation. Cancel discards the entire search.
 Small improvements can still be simulation noise. Check with Validate live.
 

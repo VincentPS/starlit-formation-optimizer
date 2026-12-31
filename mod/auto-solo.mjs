@@ -1,4 +1,4 @@
-import {soloAllIds,soloAllOpen,soloReach,SOLO_ALL} from "../systems/satellite-all.js";
+import {soloAllIds,soloAllOpen,soloFight,soloReach,SOLO_ALL} from "../systems/satellite-all.js";
 import {isSpecialUnit,raidMemberIds,satelliteBest,satelliteDefinition,satelliteEquipped} from "../systems/satellite.js";
 const interval=300;
 
@@ -65,27 +65,37 @@ export function createSolo(host,paint,schedule=setTimeout,clear=clearTimeout){
  };
 }
 
-// Picks who gets furthest and beats her own record, using the game's own estimate for solo fights.
-export function createPicker(state,baseStats,pause=()=>new Promise(done=>setTimeout(done,0))){
+// How much damage everyone deals alone, by the game's own estimate for solo fights.
+// That estimate stops at the last angel. Whoever gets there fights on, so the strongest really come first.
+export function createEstimates(state,baseStats,pause=()=>new Promise(done=>setTimeout(done,0))){
  const known=new Map();
- return async done=>{
-   const {angels,base}=satelliteDefinition();
-   let best=null,left=0,since=performance.now();
+ return async()=>{
+   const {angels,base,duration}=satelliteDefinition(),goal=angels[base-1].total,list=[];
+   let since=performance.now();
    for(const id of soloAllIds(state)){
-     if(done.has(id)||isSpecialUnit(id))continue;
+     if(isSpecialUnit(id))continue;
      const unit=state.units[id],key=id+":"+(satelliteEquipped(state.satellite,id)?.order||0);
      if(!known.has(key)){
-       known.set(key,soloReach(state,unit,baseStats(unit)));
+       const stats=baseStats(unit),reach=soloReach(state,unit,stats);
+       known.set(key,reach<goal?reach:Math.max(reach,soloFight(state,unit,stats,Math.random,{seconds:duration,goal:Infinity})));
        if(performance.now()-since>8){await pause();since=performance.now()}
      }
-     const damage=known.get(key),count=angels.slice(0,base).filter(angel=>angel.total<=damage).length;
-     if(count<=satelliteBest(state.satellite,id))continue;
-     left++;
-     if(!best||count>best.count||count===best.count&&damage>best.damage)best={id,count,damage};
+     const damage=known.get(key);
+     list.push({id,damage,count:angels.slice(0,base).filter(angel=>angel.total<=damage).length,best:satelliteBest(state.satellite,id),need:goal/damage});
    }
-   return best&&{...best,left};
+   return list.sort((a,b)=>b.damage-a.damage);
  };
 }
+
+// The strongest character who can still beat her own record.
+export const createPicker=estimates=>async done=>{
+ const able=(await estimates()).filter(x=>x.count>x.best&&!done.has(x.id));
+ return able.length?{...able[0],left:able.length}:null;
+};
+
+// Who can join right now, and who is almost there.
+export const closest=(list,most=20)=>({ready:list.filter(x=>x.need<=1).length,short:list.filter(x=>x.need>1).slice(0,most)});
+export const needText=need=>!Number.isFinite(need)?"No damage yet":"Needs "+(need<10?(Math.ceil(need*10)/10).toFixed(1):Math.ceil(need).toLocaleString("en"))+"× damage";
 
 export function mountAutoSolo(host,attempt=0){
  const all=document.querySelector("#satellite-dialog .ss-all"),dialog=all?.closest("dialog");
@@ -95,7 +105,7 @@ export function mountAutoSolo(host,attempt=0){
    return;
  }
  if(document.getElementById("sa-solo"))return;
- const state=host.state(),members=()=>raidMemberIds(state.satellite).length;
+ const state=host.state(),estimates=createEstimates(state,host.baseStats),members=()=>raidMemberIds(state.satellite).length;
  function add(parent,tag,cls,text=""){
    const n=document.createElement(tag);n.className=cls;n.textContent=text;
    if(tag==="button")n.type="button";
@@ -105,7 +115,32 @@ export function mountAutoSolo(host,attempt=0){
  go.type="button";go.className="ss-button sf-solo";all.after(go);
  add(go,"strong","","Auto Angels (Solo)");
  const count=add(go,"span","");
- go.title="Characters fight the Angels alone, one after another, starting with whoever gets furthest. Stops when "+SOLO_ALL.members+" have beaten them all, because the game's own button takes over then. Normal battles wait meanwhile.";
+ go.title="Characters fight the Angels alone, one after another, the strongest first. Stops when "+SOLO_ALL.members+" have beaten them all, because the game's own button takes over then. Normal battles wait meanwhile.";
+
+ const near=document.createElement("button");
+ near.type="button";near.className="ss-button sf-near";near.textContent="Who is closest?";go.after(near);
+ near.title="See who almost beats all "+satelliteDefinition().base+" Angels and how much stronger she needs to be.";
+ near.onclick=async()=>{
+   const box=add(document.body,"dialog","sa-report sa-extra"),head=add(add(box,"div","sa-head"),"div","sa-label");
+   box.setAttribute("aria-label","Closest to the raid team");
+   add(head,"small","",members()+" / "+SOLO_ALL.members+" in the raid team");add(head,"strong","","Closest to the raid team");
+   const body=add(box,"div","sa-body"),note=add(body,"p","sa-note","Looking at everyone…"),list=add(body,"div","sa-lines");
+   const close=add(add(box,"div","sa-actions"),"button","","Close");
+   close.onclick=()=>box.close();box.onclose=()=>box.remove();box.onkeydown=e=>e.stopPropagation();
+   box.showModal();
+   try{
+     const {base}=satelliteDefinition(),{ready,short}=closest(await estimates());
+     if(!box.open)return;
+     note.textContent=(ready?ready+(ready===1?" character is":" characters are")+" strong enough already: start Auto Angels (Solo). ":"")+
+       (short.length?"These need a bit more damage to beat all "+base+" Angels, closest first. Estimates from the game, so luck can change it a little.":ready?"":"Everyone is in the raid team already.");
+     for(const x of short){
+       const line=add(list,"div","sa-line"),face=add(line,"span","sa-face"),text=add(line,"span","sa-label"),url=state.units[x.id].fileUrl;
+       if(url)face.style.background="50% 18%/cover url("+JSON.stringify(url)+")";
+       add(text,"small","","Lv "+state.units[x.id].constellation+" · beat "+x.best+" / "+base);add(text,"strong","",host.name(x.id));
+       add(line,"span","sa-gain",needText(x.need));line.style.setProperty("--share",Math.min(1,1/x.need)||0);
+     }
+   }catch(error){console.error("Closest to the raid team",error);if(box.open)note.textContent="This didn't work with the current version of the game."}
+ };
 
  const bar=document.createElement("div");bar.id="sa-solo";bar.className="sf-bar";bar.hidden=true;
  anchor.before(bar);
@@ -126,11 +161,11 @@ export function mountAutoSolo(host,attempt=0){
    title.textContent=text;detail.textContent=more;
    end.textContent=active?"Stop":"Close";end.title=active?"Stop after this fight.":"";
  }
- const solo=createSolo({...host,open:()=>soloAllOpen(state.satellite),next:createPicker(state,host.baseStats)},paint);
+ const solo=createSolo({...host,open:()=>soloAllOpen(state.satellite),next:createPicker(estimates)},paint);
  function refresh(){
    if(!dialog.open)return;
    const raid=dialog.querySelectorAll(".ss-tab")[1]?.getAttribute("aria-selected")==="true";
-   go.hidden=raid||soloAllOpen(state.satellite);go.disabled=solo.active;
+   go.hidden=near.hidden=raid||soloAllOpen(state.satellite);go.disabled=near.disabled=solo.active;
    const text=members()+" / "+SOLO_ALL.members;
    if(count.textContent!==text)count.textContent=text;
  }

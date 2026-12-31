@@ -20,7 +20,7 @@ writeFileSync(join(root,"package.json"),'{"type":"module"}');
 copyFileSync(join(dirname(fileURLToPath(import.meta.url)),"../mod/pin-plan.mjs"),join(root,"src/renderer/ui/pin-plan.mjs"));
 const load=k=>import(pathToFileURL(join(root,"src/renderer",k)));
 const {normalizePinboardState,placePin,pinUnitBonuses,boardPins,kindCapacity}=await load("systems/pinboard.js");
-const {allocate,validPlan,inventoryKey,layoutKey}=await load("ui/pin-plan.mjs");
+const {allocate,validPlan,inventoryKey,placesKey,layoutKey}=await load("ui/pin-plan.mjs");
 const input=normalizePinboardState({boards:["attack","critRate","critMult","speed","ability","all"],
  pins:{x:50,y:200},stickers:{x:12,y:65}});
 placePin(input,"attack","x",.2,.25);
@@ -40,6 +40,14 @@ for(const fill of [true,false]){
   assert.equal(new Set(result.placed.map(x=>x.id)).size,result.placed.length);
   assert.equal(layoutKey(normalizePinboardState(result)),layoutKey(result));
  }
+}
+{
+ // A pin that drops meanwhile does not get in the way. Moving one, or having too few, does.
+ const plan=allocate(input,["x","y"],input.boards,false,score),later=structuredClone(input);
+ later.pins.x+=3;later.pins.z=1;later.stickers.y++;
+ assert.equal(placesKey(later),placesKey(input));assert.ok(validPlan(later,plan));
+ placePin(later,"attack","y",.5,.5);assert.notEqual(placesKey(later),placesKey(input));
+ assert.equal(validPlan({...input,pins:{x:1,y:1}},plan),false);
 }
 assert.equal(validPlan(input,{placed:[{...input.placed[0],unitId:"unknown"}]}),false);
 assert.equal(validPlan(input,{placed:[{...input.placed[0],board:"unknown"}]}),false);

@@ -21,5 +21,6 @@
 .sf-bar button{min-height:34px;flex:none}
 .sf-bar:not([data-phase=ended]) button{background:#562533;border-color:#fd968c;color:#ffe5df}
 #satellite-dialog .sf-solo{display:flex;align-items:center;justify-content:center;gap:4px 14px;height:46px;padding:0 18px;border-color:#f4d282cc}
-#satellite-dialog .sf-solo[hidden]{display:none}
+#satellite-dialog :is(.sf-solo,.sf-near)[hidden]{display:none}
+#satellite-dialog .sf-near{height:38px;padding:0 18px}
 #satellite-dialog .sf-solo span{color:#ffdf92}
