@@ -707,39 +707,54 @@ function swapPair(board,plan,[a,b]){
   return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length};
 }
 
-// Swaps never use an empty place. So fill the gaps first, with whoever stands furthest away.
-export function fillGaps(plan,board,keep=[]){
-  let cells=plan.cells.slice();
-  const last=()=>cells.findLastIndex(Boolean);
-  for(let gap=0;gap<cells.length;gap++){
-    if(cells[gap]||gap>last())continue;
-    const misses=board.analyse(cells,plan.elements).misses.length;
-    for(let from=last(),tries=0;from>gap&&tries<60;from--){
-      if(!cells[from]||keep.includes(cells[from]))continue;
-      tries++;
-      const next=cells.slice();next[gap]=cells[from];next[from]=null;
-      if(board.analyse(next,plan.elements).misses.length>misses)continue;
-      cells=next;break;
+// Searches the strongest group around the carry and puts it on the board. Everyone else fills the rest.
+async function strongestGroups(board,snapshot,start,inUse,focus,best,measureAll){
+  const {searchGroup,groupOf,rows,columns}=board.groupSearch,ids=start.cells.filter(Boolean),n=ids.length;
+  const elements=best?.elements||inUse?.elements||start.elements,{valid,links}=geometry({cells:ids,elements},board.analyse,board.reach);
+  const index=new Map(ids.map((id,i)=>[id,i])),middle=Math.floor(n/columns/2)*columns;
+  const units=snapshot.state.units,name=board.name(focus),team=keys[board.mode];
+  const score=dps=>{
+    const carry=dps.get(focus)||0;
+    if(team==="focus")return carry;
+    const all=[...dps.values()].reduce((a,b)=>a+b,0);
+    return team==="team"?all:Math.sqrt(carry*all);
+  };
+  const fight=(groups,samples,seconds)=>Promise.all(groups.map(cells=>board.pool.run({cells,elements},seconds,samples,true).then(score)));
+  const starts=[start,inUse,best].filter(Boolean).map(t=>groupOf(t.cells,focus)).filter(Boolean);
+  const found=await searchGroup({carry:focus,everyone:ids.filter(id=>units[id]?.constellation>0),fight,starts,
+    allowed:(id,column)=>Boolean(valid[index.get(id)][middle+column]),
+    until:performance.now()+(board.searchTime??120000),stop:()=>Boolean(board.stopAfterRun?.()||board.rosterOk?.()===false),
+    report:x=>board.progress("Trying groups around "+name+" · best "+short(x.score)+(board.turbo?" · 2 min at most":" · 10 min at most"),Math.round(100*Math.min(1,x.spent)),100)});
+  // As close as possible to the row she stands in, but only where nobody in the group aims over the edge.
+  const wanted=Math.floor(start.cells.indexOf(focus)/columns)-3;
+  const homes=Array.from({length:Math.max(0,Math.floor(n/columns)-rows+1)},(_,row)=>row).sort((a,b)=>Math.abs(a-wanted)-Math.abs(b-wanted)).map(row=>row*columns);
+  const plans=[];
+  board.progress("Putting the best groups on the board");
+  for(const {group} of found){
+    const cells=Array(n).fill(null),home=homes.find(h=>group.every((id,p)=>!id||valid[index.get(id)][h+p]));
+    if(home===undefined)continue;
+    group.forEach((id,p)=>{if(id)cells[home+p]=id});
+    const placed=new Set(cells.filter(Boolean)),rest=ids.filter(id=>!placed.has(id)),free=cells.flatMap((id,p)=>id?[]:[p]);
+    // Who ends up around the group matters: the wrong neighbour can take a buff slot or feed the wrong one.
+    // So a few ways to fill the rest are tried: moving the fewest, keeping everyone's ability out of the
+    // group, and a few times at random.
+    const never=1e6,inside=new Set(group.flatMap((id,p)=>id?[home+p]:[]));
+    const ways=[(id,p)=>start.cells[p]===id?0:1,(id,p)=>links[index.get(id)][p].some(to=>inside.has(to))?1000:start.cells[p]===id?0:1,...Array(4).fill(()=>1+Math.floor(Math.random()*50))];
+    const tries=[];
+    for(const cost of ways){
+      const seat=assign(rest.map(id=>free.map(p=>valid[index.get(id)][p]?cost(id,p):never)));
+      if(seat.some((i,j)=>!valid[index.get(rest[i])][free[j]]))break;
+      const whole=cells.slice();seat.forEach((i,j)=>whole[free[j]]=rest[i]);
+      const model=board.analyse(whole,elements);
+      if(!model.misses.length)tries.push({cells:whole,elements,rows:model.outlook.filter(x=>x?.full).length});
     }
+    if(!tries.length)continue;
+    const scores=await Promise.all(tries.map(t=>board.pool.run(t,40,4).then(score)));
+    plans.push(tries[scores.indexOf(Math.max(...scores))]);
   }
-  if(cells.every((id,i)=>id===plan.cells[i]))return null;
-  const model=board.analyse(cells,plan.elements);
-  return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length};
-}
-
-// Moves the carry sideways together with everyone around her. On her own she would leave her buffers behind,
-// so a normal search never gets her out of a corner. Whoever drops off one side comes back on the other.
-// "reach" is how many rows above and below come along. Gives every way to do it without wasted targets.
-export function shiftGroup(plan,board,carry,by,reach=Infinity){
-  const row=Math.floor(plan.cells.indexOf(carry)/5),cells=plan.cells.slice();
-  for(let r=Math.max(0,row-reach);r<=row+reach&&r*5+4<cells.length;r++){
-    const line=plan.cells.slice(r*5,r*5+5);
-    line.forEach((id,c)=>cells[r*5+(c+by+5)%5]=id);
-  }
-  if(cells.every((id,i)=>id===plan.cells[i]))return [];
-  const moved={cells,elements:plan.elements},model=board.analyse(cells,plan.elements);
-  if(model.misses.length)return repairs(moved,board.analyse,carry,board.linkValue);
-  return [{...moved,rows:model.outlook.filter(x=>x?.full).length}];
+  if(inUse&&!board.analyse(inUse.cells,inUse.elements).misses.length)plans.push({...inUse,rows:board.analyse(inUse.cells,inUse.elements).outlook.filter(x=>x?.full).length});
+  await measureAll(plans);
+  return plans;
 }
 
 // The formation in use, which can be another one than the draft on the board.
@@ -755,108 +770,35 @@ export function formationInUse(units,plan){
 }
 
 // Tries those swaps in the simulator and keeps the ones that really help, one after another.
-async function finalRound(from,board,units,measure,baseline,keep,{budget=45000,limit=200,rough=false}={}){
+async function finalRound(from,board,units,measure,baseline,keep,{budget=45000,limit=200}={}){
   if(!board.linkValue)return null;
   board.progress("Final round");
   // Luck decides a single battle, however long it is. A few tell much more,
   // and 40 seconds is enough for buffs that build up.
-  const quick=await measure(from,40,1),short3=rough?quick:await measure(from,40,3),started=performance.now(),found=[];
+  const quick=await measure(from,40,1),short3=await measure(from,40,3),started=performance.now(),found=[];
   const swapped=(plan,pair)=>swapPair(board,plan,pair);
   const swaps=finalSwaps(from,board,units,quick.byId,keep,{limit});
   await each(board,swaps,async(pair,i)=>{
     if(performance.now()-started>budget)return false;
     board.progress("Final round · trying swaps",i+1,swaps.length);
     const t=swapped(from,pair);
-    if(t)found.push({pair,t,value:objective(board,rough?await measure(t,40,1):await measure(t,40,3),short3)});
+    if(t)found.push({pair,t,value:objective(board,await measure(t,40,3),short3)});
   });
   found.sort((x,y)=>y.value-x.value);
-  // Far below the top the gains are large, so short battles and more swaps at once are fine.
-  const top=found.filter(x=>x.value>1).slice(0,rough?16:8),check=t=>rough?measure(t,40,3):measure(t,120,5);
-  if(rough)baseline=await check(from);
-  // Measured next to each other first. The loop below then mostly finds them ready.
-  if(board.pool)await each(board,top,x=>check(x.t).then(()=>{}));
+  const top=found.filter(x=>x.value>1).slice(0,8);
+  if(board.pool)await each(board,top,x=>measure(x.t,120,5).then(()=>{}));
   const moved=new Set();
-  let best=null,stats=rough?baseline:from.stats||baseline,value=objective(board,stats,baseline);
+  let best=null,stats=from.stats||baseline,value=objective(board,stats,baseline);
   for(const [i,{pair}] of top.entries()){
     board.progress("Final round · checking swaps",i+1,top.length);
     if(pair.some(id=>moved.has(id)))continue;
     const t=swapped(best||from,pair);
     if(!t)continue;
-    t.stats=await check(t);t.value=objective(board,t.stats,baseline);
+    t.stats=await measure(t,120,5);t.value=objective(board,t.stats,baseline);
     if(t.value<=value||!safe(t.stats,stats,board)||!safe(t.stats,baseline,board))continue;
     best=t;stats=t.stats;value=t.value;pair.forEach(id=>moved.add(id));
   }
   return best;
-}
-
-// Puts the carry in the middle and picks, place by place, whoever makes her strongest in a simulated
-// battle. Only this small group fights, so every try takes a few milliseconds.
-async function buildAround(board,snapshot,plan,carry,alive,budget=60000){
-  const {slots,ids,valid,links}=geometry(plan,board.analyse,board.reach),at=new Map(slots.map((p,j)=>[p,j])),started=performance.now();
-  const me=ids.indexOf(carry),middle=Math.floor(slots.length/10)*5+2;
-  const home=slots.filter(p=>valid[me][at.get(p)]).sort((a,b)=>Math.abs(a-middle)-Math.abs(b-middle))[0];
-  if(home===undefined)return new Map();
-  const group=new Map([[home,carry]]),control={sliceMs:12,cancelled:()=>!alive()};
-  async function strength(cells){
-    const positions=new Map([...cells].map(([p,id])=>[id,p]));
-    const units=Object.fromEntries([...positions].map(([id,position])=>[id,{...snapshot.state.units[id],position,element:plan.elements[id]}]));
-    const small=[];if(board.pool)for(const [p,id] of cells)small[p]=id;
-    const dps=board.pool?await board.pool.run({cells:Array.from(small,id=>id||null),elements:plan.elements},40,3,true):
-      await snapshot.estimateDpsByUnit({...snapshot.state,units},40,{positions,samples:1},snapshot.combat,control);
-    if(!dps||!alive())throw Error("Cancelled");
-    return dps.get(carry)||0;
-  }
-  // Places from which someone can reach one of these.
-  const feeding=targets=>slots.filter((p,j)=>p!==home&&ids.some((_,i)=>i!==me&&valid[i][j]&&links[i][j].some(x=>targets.has(x))));
-  const near=feeding(new Set([home])).sort((a,b)=>Math.abs(a-home)-Math.abs(b-home));
-  const far=feeding(new Set(near)).filter(p=>!near.includes(p)).sort((a,b)=>Math.abs(a-home)-Math.abs(b-home));
-  let best=await strength(group),tried=0;
-  for(let sweep=0;sweep<4;sweep++){
-    const before=best;
-    for(const p of [...near,...far]){
-      const j=at.get(p),used=new Set(group.values());
-      let pick=null;
-      await each(board,ids,async(id,i)=>{
-        if(used.has(id)||!valid[i][j]||!links[i][j].some(x=>x!==p&&group.has(x)))return;
-        if(performance.now()-started>budget)return false;
-        if(++tried%25===0)board.progress("Building around "+board.name(carry)+" · "+group.size+" placed");
-        const value=await strength(new Map(group).set(p,id));
-        if(value>best*1.0005){best=value;pick=id}
-      });
-      if(pick)group.set(p,pick);
-    }
-    // The same people, but in each other's places.
-    for(const [a,x] of group)for(const [b,y] of group){
-      if(a>=b||x===carry||y===carry||group.get(a)!==x||group.get(b)!==y)continue;
-      const i=ids.indexOf(x),k=ids.indexOf(y);
-      if(!valid[i][at.get(b)]||!valid[k][at.get(a)])continue;
-      const value=await strength(new Map(group).set(a,y).set(b,x));
-      if(value>best*1.0005){best=value;group.set(a,y).set(b,x);break}
-    }
-    if(best<before*1.01||performance.now()-started>budget)break;
-  }
-  return group;
-}
-
-// An empty board, filled around the carry and then by the game's own Auto. Nothing of the
-// current formation counts: everyone is measured alone, far from the others, with her own first element.
-export async function freshPlan(board,plan,alive){
-  const snapshot=board.snapshot(),ids=plan.cells.filter(Boolean).sort(),elements={},positions=new Map(ids.map((id,i)=>[id,i*20+2]));
-  const units=Object.fromEntries(ids.map((id,i)=>{
-    const u=snapshot.state.units[id];elements[id]=u.elementOptions?.[0]||u.element;
-    return [id,{...u,position:i*20+2,element:elements[id]}];
-  }));
-  const dps=await snapshot.estimateDpsByUnit({...snapshot.state,units},40,{positions,samples:1},snapshot.combat,{sliceMs:12,cancelled:()=>!alive()});
-  if(!dps||!alive())throw Error("Cancelled");
-  const waiting=[...ids].sort((a,b)=>(dps.get(b)||0)-(dps.get(a)||0));
-  const auto=placed=>{
-    const seated=new Set(placed.values());
-    return Array.from(board.arrange(plan.cells.map((_,p)=>placed.get(p)||null),elements,waiting.filter(id=>!seated.has(id))),id=>id||null);
-  };
-  let cells=auto(new Map());
-  if(snapshot.linkTools)cells=auto(await buildAround(board,snapshot,{cells,elements},board.focus||waiting[0],alive));
-  if(cells.filter(Boolean).length!==ids.length||new Set([...cells.filter(Boolean),...ids]).size!==ids.length)throw Error("Auto left someone out");
-  return {cells,elements};
 }
 
 export async function search(board,plan,alive){
@@ -864,19 +806,10 @@ export async function search(board,plan,alive){
   const pool=snapshot?await board.startPool(snapshot,plan).catch(()=>null):null;
   // Cancel stops the battles right away.
   const watch=pool&&setInterval(()=>{if(!alive())pool.close()},200);
+  const groupSearch=board.loadGroups?await board.loadGroups().catch(()=>null):null;
   const signatureReach=board.loadReach?await board.loadReach().then(x=>x.signatureReach,()=>null):null;
-  try{return await searchAll({...board,signatureReach,pool,...snapshot?{snapshot:()=>snapshot}:{}},plan,alive)}
+  try{return await searchPlan({...board,groupSearch,signatureReach,pool,...snapshot?{snapshot:()=>snapshot}:{}},plan,alive)}
   finally{if(pool){clearInterval(watch);pool.close()}}
-}
-
-async function searchAll(board,plan,alive){
-  if(!board.fresh)return searchPlan(board,plan,alive);
-  board.progress("Fresh start");
-  const blank=await freshPlan(board,plan,alive);
-  const found=await searchPlan({...board,progress:(text,i,n)=>board.progress("Fresh start · "+text,i,n),verifying:null},blank,alive);
-  const seed=found.best||found.candidate||blank;
-  // Only what beats the current formation counts, with the same checks as always.
-  return searchPlan({...board,focus:board.focus||found.focus,secondary:board.secondary||found.secondary,seed},plan,alive);
 }
 
 async function searchPlan(board,plan,alive){
@@ -891,6 +824,7 @@ async function searchPlan(board,plan,alive){
   const lodgers=snapshot.state.lodgers||{};
   if(source.length!==plan.cells.filter(Boolean).length)throw Error("Roster changed");
   let focus=board.focus;
+  const repairOnly=board.mode==="Zero Waste";
   if(board.mode==="Dual Carry"&&board.secondary&&(!snapshot.state.units[board.secondary]||focus===board.secondary))throw Error("Choose two different carries");
   board.progress("Evaluating buffs per recipient");
   if(board.signatureReach&&!board.reach){
@@ -956,13 +890,19 @@ async function searchPlan(board,plan,alive){
     if(!next)throw Error("Choose two different carries");
     board={...board,secondary:next[0]};
   }
+  const inUse=formationInUse(snapshot.state.units,plan);
+  const grouped=!repairOnly&&board.pool&&board.groupSearch&&["focus","team","balance"].includes(keys[board.mode]);
+  if(grouped&&!board.focus&&inUse){
+    // On a new board anyone can look strongest. Whoever deals the most in the real team is the carry.
+    const real=await board.pool.run(inUse,40,3);
+    focus=[...real].filter(([id])=>!lodgers[id]).sort((a,b)=>b[1]-a[1])[0]?.[0]||focus;
+  }
   board.progress("Measuring current formation");
   const baseline=await measure(start,120,5);
   const unused=t=>t.unused??=unusedBoosts(t.cells,board.analyse(t.cells,t.elements).links,snapshot.state.units);
   const rank=(a,b)=>b.value-a.value||unused(a)-unused(b)||a.moved-b.moved||b.rows-a.rows;
-  const repairOnly=board.mode==="Zero Waste";
-  const attempts=before&&!board.seed?repairs(start,board.analyse,focus,board.linkValue):[];
-  if(before&&!attempts.length&&!board.seed)return {before,focus,secondary:board.secondary,start,best:null};
+  const attempts=before&&!grouped?repairs(start,board.analyse,focus,board.linkValue):[];
+  if(before&&!attempts.length&&!grouped)return {before,focus,secondary:board.secondary,start,best:null};
   for(const [i,t] of attempts.entries()){
     board.progress("Repairing wasted targets",i+1,attempts.length);
     t.stats=await measure(t,120,5);
@@ -975,12 +915,6 @@ async function searchPlan(board,plan,alive){
   let alternative=attempts[0]||null;
   const provisional=()=>!winner||alternative&&alternative.value>winner.value?alternative:winner;
   const options=[],tested=new Set();
-  const filled=!before&&!repairOnly&&!board.seed?fillGaps(start,board,[focus,board.secondary].filter(Boolean)):null;
-  if(filled){
-    filled.moved=movedFrom(filled.cells,plan.cells);
-    filled.stats=await measure(filled,120,5);filled.value=objective(board,filled.stats,baseline);
-    if(safe(filled.stats,baseline,board)){winner=filled;options.push(filled)}
-  }
   async function searchFrom(pass,label,linkValue){
     if(!alive())throw Error("Cancelled");
     // The automatic recommendation still respects both DPS checks.
@@ -1004,21 +938,34 @@ async function searchPlan(board,plan,alive){
     options.sort(rank);
     options.length=Math.min(5,options.length);
   }
-  if(board.seed){
-    const t={cells:board.seed.cells,elements:board.seed.elements,moved:movedFrom(board.seed.cells,plan.cells),
-      rows:board.analyse(board.seed.cells,board.seed.elements).outlook.filter(x=>x?.full).length};
-    t.stats=await measure(t,120,5);t.value=objective(board,t.stats,baseline);
-    alternative=t;options.push(t);
-    if(safe(t.stats,baseline,board)&&(before||t.value>1)&&!board.analyse(t.cells,t.elements).misses.length)winner=t;
+  if(grouped){
+    // With Turbo one round. Without it another one from the best so far, until a round hardly adds anything.
+    const began=performance.now();
+    for(let round=1;;round++){
+      const was=winner?.value,progress=(text,done,all)=>board.progress((board.turbo?"":"Round "+round+" · ")+text,done,all);
+      const found=await strongestGroups({...board,progress},snapshot,start,round>1?null:inUse,focus,winner,plans=>Promise.all(plans.map(async t=>{
+        t.stats=await measure(t,120,5);t.value=objective(board,t.stats,baseline);t.moved=movedFrom(t.cells,plan.cells);
+      })));
+      for(const t of found){
+        if(options.some(x=>x.cells.every((id,p)=>id===t.cells[p])))continue;
+        if(!alternative||rank(t,alternative)<0)alternative=t;
+        if(!safe(t.stats,baseline,board))continue;
+        options.push(t);
+        if((before||t.value>1)&&(!winner||rank(t,winner)<0))winner=t;
+      }
+      options.sort(rank);options.length=Math.min(5,options.length);
+      if(winner)board.roundDone?.(winner);
+      if(board.turbo||!winner||was&&winner.value<was*1.02||performance.now()-began>460000||board.stopAfterRun?.()||board.rosterOk?.()===false)break;
+    }
   }
-  for(let pass=0;!repairOnly&&!board.seed&&pass<runs;pass++){
+  for(let pass=0;!repairOnly&&!grouped&&pass<runs;pass++){
     await searchFrom(pass,"Run "+(pass+1)+"/"+runs,board.linkValue);
     board.passDone?.(pass+1,provisional());
     if(board.stopAfterRun?.()||board.rosterOk?.()===false)break;
   }
 
   const carries=[focus,board.secondary].filter(Boolean);
-  if(!repairOnly&&!board.seed&&board.mode!=="Mutual Links"&&(winner||!before)){
+  if(!repairOnly&&!grouped&&board.mode!=="Mutual Links"&&(winner||!before)){
     // Every better formation opens up new possibilities. So search again from there, the same as
     // starting over with it, until a whole round brings almost nothing.
     const started=performance.now();
@@ -1040,51 +987,8 @@ async function searchPlan(board,plan,alive){
     }
   }
 
-  // Stuck right away? Then take the carry to another column with her whole group and climb on from there.
-  // At first that is much weaker, because everyone around has to be found again. So every column gets
-  // rough and quick rounds first, and only the best two are worked out in full.
-  if(board.pool&&board.turbo&&!before&&!repairOnly&&!board.seed&&board.mode!=="Mutual Links"&&(winner?.value??1)<1.02){
-    const started=performance.now(),stop=()=>performance.now()-started>200000||board.stopAfterRun?.()||board.rosterOk?.()===false;
-    const from=winner||start,column=from.cells.indexOf(focus)%5;
-    board.progress("Moving the whole group");
-    const ways=[2,1,3,0,4].filter(x=>x!==column).flatMap(x=>[Infinity,2,4].flatMap(reach=>shiftGroup(from,board,focus,x-column,reach)));
-    await each(board,ways,async(t,i)=>{
-      board.progress("Moving the whole group",i+1,ways.length);
-      t.value=objective(board,await measure(t,40,3),baseline);
-    });
-    // Whatever starts far behind the best one never catches up.
-    ways.sort((a,b)=>b.value-a.value);
-    let list=ways.filter((t,i)=>t.value>ways[0].value*.15&&!ways.slice(0,i).some(x=>x.cells.every((id,k)=>id===t.cells[k]))).slice(0,5);
-    for(const t of list)t.stats=await measure(t,120,5);
-    async function climb(t,rounds,rough){
-      for(let round=0;round<rounds&&!stop();round++){
-        const label="Moving the whole group · "+(list.indexOf(t)+1)+" / "+list.length+" · ";
-        const up=await finalRound(t,{...board,progress:(text,i,n)=>board.progress(label+text.replace("Final round · ",""),i,n)},snapshot.state.units,measure,t.stats,carries,{rough});
-        if(up)Object.assign(t,{cells:up.cells,rows:up.rows,stats:up.stats});
-        if(!up||up.value<(rough?1.1:1.02))break;
-      }
-      if(rough)t.stats=await measure(t,120,5);
-      t.value=objective(board,t.stats,baseline);
-    }
-    for(const t of list)await climb(t,4,true);
-    list.sort((a,b)=>b.value-a.value);list.length=Math.min(2,list.length);
-    for(const t of list){
-      await climb(t,6,false);
-      // The wide search sees other swaps than the rounds do.
-      if(stop())break;
-      const seen=(await turboPass({...board,focus,tested:new Set(),profile:snapshot.profile,coverage:null,progress:(text,i,n)=>board.progress("Moving the whole group · "+text,i,n)},t,alive,snapshot.state.units,measure,t.stats))
-        .find(x=>x.value>1.02&&!board.analyse(x.cells,x.elements).misses.length);
-      if(seen){Object.assign(t,{cells:seen.cells,elements:seen.elements,rows:seen.rows,stats:seen.stats});await climb(t,6,false)}
-    }
-    list.sort((a,b)=>b.value-a.value);
-    const t=list[0];
-    if(t&&t.value>(winner?.value??1)*1.002&&safe(t.stats,winner?.stats||baseline,board)){
-      winner={...t,moved:movedFrom(t.cells,plan.cells)};options.push(winner);board.roundDone?.(winner);
-    }
-  }
-
   // Last step: put ability strength to use where it does nothing now, as long as no DPS is lost.
-  if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before&&!board.seed)){
+  if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before)){
     const from=winner||start,tidy=tidyBoosts(from,board,snapshot.state.units,carries);
     if(tidy){
       board.progress("Putting ability strength to use");
@@ -1145,7 +1049,6 @@ async function searchPlan(board,plan,alive){
   if(candidate&&minimal&&candidate!==minimal&&!candidate.reasons.length&&
       (!safe(candidate.stats,minimal.stats,board)||!safe(candidate.fresh,minimal.fresh,board)))
     candidate.reasons.push("Lower DPS than the minimum-move repair");
-  const inUse=board.seed?null:formationInUse(snapshot.state.units,plan);
   if(inUse){board.progress("Measuring the formation you use now");inUse.stats=await measure(inUse,120,15)}
   return {inUse,before,focus,secondary:board.secondary,start,base,baseline,holdout,best,candidate,repair:minimal,minimum:attempts[0]?.moved??0,unused:unused(start)};
 }
@@ -1260,12 +1163,24 @@ async function deepPass(board,plan,alive,units,measure,base){
   return finalists.sort(rank);
 }
 
+// What the search starts from. A board with empty places is filled by the game's own Auto first, around
+// whoever stands there already. Without that, everyone else would simply line up at the back.
+export function startingPlan(board,draft){
+  const plan=board.wholePlan(draft);
+  const ids=plan.cells.filter(Boolean),placed=new Set(draft.cells.filter(Boolean));
+  if(placed.size===ids.length||!board.arrange)return plan;
+  const own=Array.from({length:Math.max(plan.cells.length,draft.cells.length)},(_,i)=>draft.cells[i]||null);
+  const cells=Array.from(board.arrange(own,plan.elements,ids.filter(id=>!placed.has(id))),id=>id||null);
+  return new Set(cells.filter(Boolean)).size===ids.length&&own.every((id,i)=>!id||cells[i]===id)?{cells,elements:plan.elements}:plan;
+}
+
 export async function runOptimizer(board){
   const draft=board.getDraft();
   const alive=()=>board.isOpen()&&board.getDraft()===draft;
   try{
-    if(!draft.cells.some(Boolean))return board.say("Place units first.");
-    const report=await search(board,board.wholePlan(draft),alive);
+    const plan=startingPlan(board,draft);
+    if(!plan.cells.some(Boolean))return board.say("You have no characters to place yet.");
+    const report=await search(board,plan,alive);
     const {before,focus,base,best,repair,candidate}=report;
     if(!alive())return;
     if(board.rosterOk&&!board.rosterOk()){

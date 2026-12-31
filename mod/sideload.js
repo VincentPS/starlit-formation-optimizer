@@ -31,12 +31,12 @@ function serve(request,done){
   done({path:replacements.get(file.toLowerCase())||file});
 }
 
-function noteUpdate(version){
+function noteUpdate(call){
   let shown=false;
   app.on("web-contents-created",(event,contents)=>contents.on("did-finish-load",()=>{
     if(shown||!/\/renderer\/index\.html(?:[?#]|$)/.test(contents.getURL()))return;
     shown=true;
-    contents.executeJavaScript(`import(new URL("ui/update-note.mjs",location.href).href).then(m=>{m.show(${JSON.stringify(version)})})`)
+    contents.executeJavaScript(`import(new URL("ui/update-note.mjs",location.href).href).then(m=>{m.${call}})`)
       .catch(error=>console.warn("Update note:",error.message));
   }));
 }
@@ -52,6 +52,9 @@ if(!protocol.interceptFileProtocol){
   });
   // Set by the launcher on the first start of a new version.
   const updated=process.env.FORMATION_OPTIMIZER_UPDATED||"";
-  if(/^\d+\.\d+\.\d+$/.test(updated))noteUpdate(updated);
+  if(/^\d+\.\d+\.\d+$/.test(updated))noteUpdate(`show("${updated}")`);
+  // The version that runs now, to notice a newer one while the game is open.
+  const version=process.env.FORMATION_OPTIMIZER_VERSION||"";
+  if(/^\d+\.\d+\.\d+$/.test(version))noteUpdate(`watch("${version}",{automatic:${process.env.FORMATION_OPTIMIZER_UPDATES!=="off"}})`);
   require(path.join(archive,"main.js"));
 }

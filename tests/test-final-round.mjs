@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {search,freshPlan,finalSwaps,formationInUse,shiftGroup,fillGaps} from "../mod/optimizer.mjs";
+import {search,finalSwaps,formationInUse,startingPlan} from "../mod/optimizer.mjs";
 // Everyone buffs the character to the right. c4 is the carry, c3 feeds the carry, c2 feeds c3.
 const n=15,cells=Array.from({length:n},(_,i)=>"c"+i),power={c3:2,c2:2,c12:9,c7:5};
 const units=Object.fromEntries(cells.map((id,i)=>[id,{id,element:"fire",elementOptions:["fire"],trait:i%5===4?{}:{type:i%2?"attack_mult":"speed_mult",value:power[id]||1}}]));
@@ -48,24 +48,6 @@ const board={mode:"Focus DPS",runs:1,turbo:true,focus:"c4",name:id=>id,progress(
  assert.equal((await search({...dual,secondary:"c7"},{cells,elements:{}},()=>true)).secondary,"c7","An own choice stays");
 }
 {
- // From blank: nothing of the current formation gets through, and it is only advised when it beats that formation.
- const asked=[],make=order=>({...board,fresh:true,arrange:(empty,elements,waiting)=>{asked.push({empty,elements,waiting});return order(waiting)}});
- const good=["c12","c4"];
- const seat=waiting=>{const rest=waiting.filter(id=>!good.includes(id)&&units[id].trait.type),ends=waiting.filter(id=>!units[id].trait.type&&id!=="c4"),out=[];
-   for(let i=0;i<15;i++)out.push(i===3?"c12":i===4?"c4":i%5===4?ends.shift():rest.shift());return out};
- const mixed=[...cells].sort((a,b)=>Number(units[a].trait.type===undefined)-Number(units[b].trait.type===undefined));
- const one=await freshPlan(make(seat),{cells,elements:{c3:"water"}},()=>true),two=await freshPlan(make(seat),{cells:mixed,elements:{c3:"dark"}},()=>true);
- assert.deepEqual(one,two,"The same start, whatever the current formation is");
- assert.ok(asked[0].empty.every(x=>x===null));assert.equal(one.elements.c3,"fire");
- const r=await search(make(seat),{cells,elements:{}},()=>true);
- assert.equal(r.best.stats.focus,950);assert.equal(r.base.focus,dpsOf(cells),"Compared with the current formation");
- assert.deepEqual([...r.best.cells].sort(),[...cells].sort());
- const top=(await search(board,{cells,elements:{}},()=>true)).best.cells;
- const again=await search(make(seat),{cells:top,elements:{}},()=>true);
- assert.equal(again.best,null,"No advice when the current formation is just as good");
- await assert.rejects(search(make(w=>w.slice(1)),{cells,elements:{}},()=>true),/left someone out/);
-}
-{
  // The formation in use counts when the board holds another draft.
  const placed=Object.fromEntries(cells.map((id,i)=>[id,{...units[id],position:i}]));
  assert.equal(formationInUse(placed,{cells,elements:{}}),null,"The board shows the formation in use");
@@ -78,27 +60,40 @@ const board={mode:"Focus DPS",runs:1,turbo:true,focus:"c4",name:id=>id,progress(
  assert.equal(r.inUse.stats.focus,dpsOf(cells));assert.equal((await search({...board,snapshot:own},{cells,elements:{}},()=>true)).inUse,null);
 }
 {
- // The carry and her helpers move together, and everyone else keeps her place.
- const big=Array.from({length:45},(_,i)=>"u"+i),free={...board,analyse:()=>({links:[],misses:[],outlook:[]})};
- const [t]=shiftGroup({cells:big,elements:{}},free,"u20",2,2);
- assert.equal(shiftGroup({cells:big,elements:{}},free,"u20",2)[0].cells.indexOf("u0"),2,"Or the whole board");
- assert.equal(t.cells.indexOf("u20"),22);assert.equal(t.cells.indexOf("u21"),23);assert.equal(t.cells.indexOf("u15"),17);assert.equal(t.cells.indexOf("u24"),21);
- assert.deepEqual(t.cells.slice(0,10),big.slice(0,10));assert.deepEqual(t.cells.slice(35),big.slice(35));
- assert.deepEqual([...t.cells].sort(),[...big].sort());
+ // An empty board is filled first. A board with someone on it stays as it is.
+ const whole=d=>({cells:[...d.cells.filter(Boolean),...cells.filter(id=>!d.cells.includes(id))],elements:{}}),asked=[];
+ const host={wholePlan:whole,arrange:(own,elements,ids)=>{asked.push([own,ids]);const rest=[...ids].reverse();return own.map(id=>id||rest.shift()||null)}};
+ assert.deepEqual(startingPlan(host,{cells:[]}).cells,[...cells].reverse());assert.ok(asked[0][0].every(x=>x===null));
+ const lone=startingPlan(host,{cells:[null,null,"c5"]});
+ assert.equal(lone.cells[2],"c5","Whoever stands there stays");assert.equal(asked[1][1].length,14);assert.deepEqual([...lone.cells].sort(),[...cells].sort());
+ assert.deepEqual(startingPlan(host,{cells}).cells,cells);assert.equal(asked.length,2,"A full board stays as it is");
+ assert.deepEqual(startingPlan({...host,arrange:()=>["c1"]},{cells:[]}).cells,cells,"Nobody gets lost");
 }
 {
- // Gaps are filled from the back, and a row with a gap moves along like any other.
- const free={...board,analyse:()=>({links:[],misses:[],outlook:[]})},gaps=Array.from({length:25},(_,i)=>i===7||i===11||i>21?null:"u"+i);
- const t=fillGaps({cells:gaps,elements:{}},free,["u21"]);
- assert.equal(t.cells[7],"u20");assert.equal(t.cells[11],"u19");assert.equal(t.cells[21],"u21","The carry stays");
- assert.deepEqual([...t.cells.filter(Boolean)].sort(),[...gaps.filter(Boolean)].sort());
- assert.equal(fillGaps({cells:t.cells.slice(0,19),elements:{}},free),null,"Nothing to fill");
- const [m]=shiftGroup({cells:gaps,elements:{}},free,"u6",1);assert.equal(m.cells[7],"u6");assert.equal(m.cells[8],null);assert.equal(m.cells[9],"u8");
- // The empty place next to the carry gets used.
- const open=cells.slice();open[3]=null;open.push("c3");
- const seen=c=>{const links=[];c.forEach((id,i)=>{if(id&&i%5<4&&units[id].trait.type&&c[i+1])links.push({from:i,to:i+1})});return {links,misses:[],outlook:[]}};
- const holes={...board,analyse:seen,snapshot:()=>({state:{units},combat:{},estimateDpsByUnit:async(_,s,{positions})=>{const c=[];for(const [id,p] of positions)c[p]=id;const at=c.indexOf("c4");return new Map(cells.map(id=>[id,id==="c4"?100*(c[at-1]?strength(c[at-1]):0)+1:1]))}})};
- const r=await search(holes,{cells:open,elements:{}},()=>true);
- assert.ok(r.best.cells[r.best.cells.indexOf("c4")-1],"Someone stands next to the carry now");assert.ok(r.best.stats.focus>=901);
+ // The simple search builds a group from the real team's carry, whatever is on the board, and never ends below that team.
+ const n=45,ids=Array.from({length:n},(_,i)=>"p"+i),people=Object.fromEntries(ids.map((id,i)=>[id,{id,element:"fire",constellation:1,position:i,trait:{type:"x",value:1}}]));
+ const worth=c=>{const at=c.indexOf("p20");if(at<0)return 0;const r=c[at+1],l=c[at-1];return 100*(at%5<4&&r==="p40"?5:1)*(at%5>0&&l==="p3"?4:1)};
+ const pool={size:4,close(){},run:async plan=>new Map(plan.cells.filter(Boolean).map(id=>[id,id==="p20"?worth(plan.cells):1]))};
+ const groups=await import("../mod/group-search.mjs"),host={mode:"Balanced",runs:1,turbo:true,name:id=>id,progress(){},searchTime:1500,linkValue:()=>1,
+  analyse:()=>({links:[],misses:[],outlook:[]}),startPool:async()=>pool,loadGroups:async()=>groups,snapshot:()=>({state:{units:people},combat:{}})};
+ const mixed=[...ids].reverse(),r=await search(host,{cells:mixed,elements:{}},()=>true);
+ assert.equal(r.focus,"p20");assert.equal(worth(r.best.cells),2000);assert.deepEqual([...r.best.cells].sort(),[...ids].sort());assert.ok(r.inUse);
+ // Without Turbo it goes on by itself until a round adds nothing, and Finish stops it after the round.
+ const heard=new Set(),count=x=>heard.add(/^Round (\d+)/.exec(x)?.[1]);
+ const long=await search({...host,turbo:false,searchTime:500,progress:count},{cells:mixed,elements:{}},()=>true);
+ assert.equal(worth(long.best.cells),2000);assert.ok(heard.has("2")&&!heard.has("4"),[...heard].join());
+ heard.clear();await search({...host,turbo:false,searchTime:500,progress:count,stopAfterRun:()=>true},{cells:mixed,elements:{}},()=>true);assert.ok(!heard.has("2"));
+ // p5 helps from three rows up and aims even higher, so on the first row she would miss. With the carry on the
+ // first row of the board, the group has to move down instead of being thrown away.
+ const high=c=>worth(c)*(c[c.indexOf("p20")-15]==="p5"?2:1),top=[...ids];[top[0],top[20]]=[top[20],top[0]];
+ const edge={...host,analyse:c=>({links:[],outlook:[],misses:c.indexOf("p5")>=0&&c.indexOf("p5")<5?[{from:c.indexOf("p5")}]:[]}),
+  startPool:async()=>({...pool,run:async plan=>new Map(plan.cells.filter(Boolean).map(id=>[id,id==="p20"?high(plan.cells):1]))})};
+ const moved=await search(edge,{cells:top,elements:{}},()=>true);
+ assert.equal(high(moved.best.cells),4000,"A found group is never lost at the edge");
+ // p6 spoils it when he stands in the row under the group. The search has to fill the rest another way.
+ const spoiled=c=>{const at=c.indexOf("p20"),row=Math.floor(at/5)+4,bad=c.indexOf("p6");return worth(c)*(Math.floor(bad/5)===row?.01:1)};
+ const near=await search({...host,startPool:async()=>({...pool,run:async plan=>new Map(plan.cells.filter(Boolean).map(id=>[id,id==="p20"?spoiled(plan.cells):1]))})},
+  {cells:Object.assign([...ids],{20:"p20",40:"p6",6:"p40"}),elements:{}},()=>true);
+ assert.equal(spoiled(near.best.cells),2000,"Another filling is tried");
 }
 console.log("PASS final round: best places first, carry stays, no wasted targets, swaps add up, round after round, cancel");

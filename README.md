@@ -20,7 +20,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.3 was checked against game version **1.3.1**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.4 was checked against game version **1.3.1**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -48,7 +48,8 @@ The badges at the top show the latest game version and the version this mod was 
 From version 1.2.2, the launcher updates itself. It looks for a new version on GitHub when you press Play, installs it and starts the game with it. That takes about two seconds. The game then shows a short note. On a slow connection it installs the update after you close the game.
 
 - The download has to match the checksum on GitHub. Your old version stays in the same folder as `FormationOptimizer.previous.exe`.
-- To turn this off, open the launcher and clear **Automatic updates**.
+- While the game runs, it looks again every hour. A short note at the bottom tells you when there is a newer version. It installs when you restart the game.
+- To turn installing off, open the launcher and clear **Automatic updates**. The note still tells you when there is a newer version.
 - GitHub sees your IP address, like any website you visit. The launcher doesn't send your save or anything about you.
 
 To update from 1.2.1 or older, or by hand: close the game, download the new version and replace the old launcher in the same folder. You don't have to change the launch option.
@@ -77,9 +78,13 @@ Open **Formation** in the game. The mod adds the bar with the character, goal an
 
 [Share code](#share-code) (6) and [Upgrade advice](#upgrade-advice) (7) are explained below.
 
-For a first try, use **Balanced** with **Turbo** on. It tries hundreds of swaps around your strongest characters and everyone who buffs them, and searches again from every better formation until it stops improving. That usually takes about a minute, and longer on a slower PC or when there is a lot to win. **Finish after this round** ends it earlier.
+For a first try, use **Balanced** with **Turbo** on. It builds small groups around your strongest character, plays them in the game's own battle simulation and keeps the strongest. It tries everyone you own, whatever is on the board, and it never ends below the formation you use now. With **Turbo** on, it searches for 2 minutes at most. With **Turbo** off, it goes on from the best result for 10 minutes at most. Both stop earlier when there is less than 2% to gain, and the last checks take a few seconds more. **Finish with the best so far** ends it earlier.
 
-Run it again after a big change. When small changes stop helping, it moves your carry to another column together with everyone around her, and searches on from there. That takes a bit longer. When nothing is better, it says so.
+**Run it a few times.** Luck plays a part, and the second or third search often finds a lot more. Click **Preview formation** after each one, so the next search goes on from there. When nothing is better, it says so.
+
+You can also start from an empty board: click **Start blank** and then **Deep Optimize**.
+
+This is how **Balanced**, **Focus DPS**, **Team DPS**, **Pure Hypercarry** and **Sustained DPS** work. The other goals look for other things than the most DPS and still try swaps on the formation on the board.
 
 If the board holds another draft than the formation you use, the results also tell you when the one in use is stronger.
 

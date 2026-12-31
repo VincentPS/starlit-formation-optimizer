@@ -40,7 +40,7 @@ export function mountOptimizer(host){
     turbo.textContent=useTurbo()?"Turbo · On":"Turbo · Off";
     icon(turbo,icons.turbo);
     turbo.setAttribute("aria-pressed",String(useTurbo()));
-    turbo.title="Turbo screens every legal swap and focus position. Strict DPS checks always apply.";
+    turbo.title="On: searches for 2 minutes at most. Off: goes on until it hardly finds more, 10 minutes at most. Both stop earlier when there is less than 2% to gain.";
   }
   refreshTurbo();
   const verify=button(host.tools,"fb-button sa-tool sa-steam","Steam achievements",async()=>{
@@ -198,10 +198,10 @@ export function mountOptimizer(host){
       if(n){meter.max=n;meter.value=i}else meter.removeAttribute("value");
     };
     let completed=0,early=false;
-    const finish=button(actions,"","Finish after this round",()=>{
+    const finish=button(actions,"","Finish with the best so far",()=>{
       early=true;
       finish.disabled=true;
-      finish.textContent="Finishing this round…";
+      finish.textContent="Finishing…";
     });
     const verifying=()=>finish.remove();
     const detail=node(body,"p","sa-note","Searching for zero wasted targets…");
@@ -316,7 +316,7 @@ export function mountOptimizer(host){
           }
           node(foot,"span","","Resonance  "+start.rows+" → "+t.rows);
           node(foot,"span","",t.moved+" moved"+(before?" · minimum "+minimum:""));
-          node(result,"p","sa-note","Each sample covers "+(config.mode==="Sustained DPS"?240:120)+" combat seconds. Preview changes only the draft."+(fast&&!failed&&config.mode!=="Zero Waste"&&config.mode!=="Mutual Links"?" Run it again afterwards: once small changes stop helping, it tries moving your carry with her whole group.":""));
+          node(result,"p","sa-note","Each sample covers "+(config.mode==="Sustained DPS"?240:120)+" combat seconds. Preview changes only the draft.");
           if(allowed){
             live.offer(actions,{start,base,best:t,focus,name:name(focus),mode:(override?"Experimental · ":"")+mode.value},done);
             if(!failed)button(actions,"sa-deep",id==="repair"?"Preview repair":"Preview formation",()=>done(id));
@@ -345,7 +345,7 @@ export function mountOptimizer(host){
       if(!isOpen())return;
       const startingIds=host.liveUnits().map(u=>u.id).sort().join(",");
       const startPool=async(...x)=>(await import("./battle-pool.mjs")).createPool(...x);
-      await runOptimizer({...host,...config,startPool,loadReach:()=>import("./signature-reach.mjs"),turbo:fast,coverage,runs,passDone,roundDone:best=>passDone(completed,best),stopAfterRun:()=>early,verifying,
+      await runOptimizer({...host,...config,startPool,loadGroups:()=>import("./group-search.mjs"),loadReach:()=>import("./signature-reach.mjs"),turbo:fast,coverage,runs,passDone,roundDone:best=>passDone(completed,best),stopAfterRun:()=>early,verifying,
         rosterOk:()=>startingIds===host.liveUnits().map(u=>u.id).sort().join(","),mode:mode.value,focus:selected,
         isOpen,name,progress,compare,question:(_,msg)=>{verifying();body.replaceChildren();node(body,"p","sa-note",msg);return wait(false)}});
     }finally{cancel()}

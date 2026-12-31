@@ -19,7 +19,8 @@ it and starts the game with it. On a slow connection it installs the update afte
 you close the game. Downloads have to match
 the checksum on GitHub. The old version stays in the same folder as
 FormationOptimizer.previous.exe. Clear Automatic updates in the launcher to turn
-this off. GitHub sees your IP address. Nothing else about you is sent.
+this off. While the game runs, a short note tells you when there is a newer
+version. It installs at the next start, or not at all when updates are off. GitHub sees your IP address. Nothing else about you is sent.
 
 PINBOARD BUILDER
 Open Pinboard > Builder. Pick one board or all unlocked boards. Fill empty

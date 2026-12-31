@@ -417,6 +417,10 @@ partial class Launcher {
      Report(3,vanilla?"Starting the original game":"Starting Starlit Archive",vanilla?(SafeForOnce()?"The game closed unexpectedly last time. The mod is back the next time you play.":"The mod is off."):"Waiting for the game window…");
      window.Refresh();
      Log(Version+" starting "+(vanilla?"original":"mod "+System.IO.Path.GetFileName(start.WorkingDirectory)));
+     if(!vanilla){
+      start.EnvironmentVariables["FORMATION_OPTIMIZER_VERSION"]=Version;
+      if(System.IO.File.Exists(UpdatesOff))start.EnvironmentVariables["FORMATION_OPTIMIZER_UPDATES"]="off";
+     }
      if(!vanilla&&FirstStart(used))start.EnvironmentVariables["FORMATION_OPTIMIZER_UPDATED"]=Version;
      try{child=Process.Start(start);}
      catch{if(!vanilla)System.IO.File.WriteAllText(Safe,"Launch error");throw;}

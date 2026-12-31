@@ -48,6 +48,14 @@ try{
  for(const page of ["splash.html","renderer/index.html","renderer/index.html"])
   created({},{getURL:()=>url("src/"+page),executeJavaScript:code=>{ran.push(code);return Promise.resolve()},on:(name,handler)=>{assert.equal(name,"did-finish-load");handler()}});
  assert.equal(ran.length,1);assert.ok(ran[0].includes('m.show("1.2.3")'));
+ // Looking for a newer version while the game runs, with the player's own choice about updates.
+ for(const [version,updates,want] of [["1.4.4","",'m.watch("1.4.4",{automatic:true})'],["1.4.4","off",'m.watch("1.4.4",{automatic:false})'],['1.4.4");x("',"",null]]){
+  process.env.FORMATION_OPTIMIZER_VERSION=version;process.env.FORMATION_OPTIMIZER_UPDATES=updates;
+  const made=again(""),code=[];delete process.env.FORMATION_OPTIMIZER_VERSION;delete process.env.FORMATION_OPTIMIZER_UPDATES;
+  if(!want){assert.equal(made,null);continue}
+  made({},{getURL:()=>url("src/renderer/index.html"),executeJavaScript:x=>{code.push(x);return Promise.resolve()},on:(name,handler)=>handler()});
+  assert.equal(code.length,1);assert.ok(code[0].includes(want),code[0]);
+ }
  delete require.cache[join(local,"sideload.js")];delete require.cache[join(steam,"main.js")];
  globalThis.started="";electron.protocol={};
  const log=console.error;console.error=()=>{};
