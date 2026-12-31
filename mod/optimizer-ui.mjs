@@ -40,7 +40,7 @@ export function mountOptimizer(host){
     turbo.textContent=useTurbo()?"Turbo · On":"Turbo · Off";
     icon(turbo,icons.turbo);
     turbo.setAttribute("aria-pressed",String(useTurbo()));
-    turbo.title="On: searches for 2 minutes at most. Off: goes on until it hardly finds more, 10 minutes at most. Both stop earlier when there is less than 2% to gain.";
+    turbo.title="On: searches for 2 minutes at most. Off: goes on until two rounds in a row find less than 2% more, 10 minutes at most.";
   }
   refreshTurbo();
   const verify=button(host.tools,"fb-button sa-tool sa-steam","Steam achievements",async()=>{

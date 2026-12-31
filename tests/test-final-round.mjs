@@ -78,11 +78,27 @@ const board={mode:"Focus DPS",runs:1,turbo:true,focus:"c4",name:id=>id,progress(
   analyse:()=>({links:[],misses:[],outlook:[]}),startPool:async()=>pool,loadGroups:async()=>groups,snapshot:()=>({state:{units:people},combat:{}})};
  const mixed=[...ids].reverse(),r=await search(host,{cells:mixed,elements:{}},()=>true);
  assert.equal(r.focus,"p20");assert.equal(worth(r.best.cells),2000);assert.deepEqual([...r.best.cells].sort(),[...ids].sort());assert.ok(r.inUse);
- // Without Turbo it goes on by itself until a round adds nothing, and Finish stops it after the round.
+ // Without Turbo it goes on by itself until two rounds in a row add nothing, and Finish stops it after the round.
  const heard=new Set(),count=x=>heard.add(/^Round (\d+)/.exec(x)?.[1]);
  const long=await search({...host,turbo:false,searchTime:500,progress:count},{cells:mixed,elements:{}},()=>true);
- assert.equal(worth(long.best.cells),2000);assert.ok(heard.has("2")&&!heard.has("4"),[...heard].join());
+ assert.equal(worth(long.best.cells),2000);assert.ok(heard.has("3")&&!heard.has("5"),[...heard].join());
  heard.clear();await search({...host,turbo:false,searchTime:500,progress:count,stopAfterRun:()=>true},{cells:mixed,elements:{}},()=>true);assert.ok(!heard.has("2"));
+ // Dual Carry: both get a place in the group, and one never grows by ruining the other.
+ const duo=c=>{const at=c.indexOf("p20"),b=c.indexOf("p30"),side=(x,d,id)=>x>=0&&(x%5)+d>=0&&(x%5)+d<5&&c[x+d]===id;
+  return new Map(c.filter(Boolean).map(id=>[id,id==="p20"?100*(side(at,1,"p40")?50:1):id==="p30"?50*(side(b,1,"p41")?40:1):1]))};
+ // On the draft p10 looks second best, but only the real team counts.
+ const fights=c=>{const r=duo(c);if(c.join()===[...mixed].join())r.set("p10",90);return r};
+ const both={...host,mode:"Dual Carry",share:70,startPool:async()=>({...pool,run:async plan=>fights(plan.cells)})};
+ const two=await search(both,{cells:mixed,elements:{}},()=>true),end=duo(two.best.cells);
+ assert.deepEqual([two.focus,two.secondary],["p20","p30"],"The two strongest of the real team");
+ assert.deepEqual([end.get("p20"),end.get("p30")],[5000,2000]);
+ const chosen=await search({...both,focus:"p30",secondary:"p20"},{cells:mixed,elements:{}},()=>true);
+ assert.deepEqual([chosen.focus,chosen.secondary],["p30","p20"],"The player's own choice stays");
+ // p42 makes the second carry a hundred thousand times stronger, but ruins the first and with her the team.
+ const trade=c=>{const at=c.indexOf("p20"),bad=c[at-5]==="p42",good=at%5<4&&c[at+1]==="p40";
+  return new Map(c.filter(Boolean).map(id=>[id,id==="p20"?1e8*(bad?.01:1)*(good?5:1):id==="p30"?(bad?1e6:10):1]))};
+ const fair=await search({...both,focus:"p20",secondary:"p30",startPool:async()=>({...pool,run:async plan=>trade(plan.cells)})},{cells:mixed,elements:{}},()=>true);
+ assert.equal(trade(fair.best.cells).get("p20"),5e8,"Still finds what helps without ruining the team");
  // p5 helps from three rows up and aims even higher, so on the first row she would miss. With the carry on the
  // first row of the board, the group has to move down instead of being thrown away.
  const high=c=>worth(c)*(c[c.indexOf("p20")-15]==="p5"?2:1),top=[...ids];[top[0],top[20]]=[top[20],top[0]];

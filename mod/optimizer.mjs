@@ -713,10 +713,19 @@ async function strongestGroups(board,snapshot,start,inUse,focus,best,measureAll)
   const elements=best?.elements||inUse?.elements||start.elements,{valid,links}=geometry({cells:ids,elements},board.analyse,board.reach);
   const index=new Map(ids.map((id,i)=>[id,i])),middle=Math.floor(n/columns/2)*columns;
   const units=snapshot.state.units,name=board.name(focus),team=keys[board.mode];
+  const total=dps=>[...dps.values()].reduce((a,b)=>a+b,0);
+  // Dual Carry may trade one carry for the other, but a team that ends below the one there is now is refused
+  // later on. So the search already stays above that, with a little room for the rest of the board.
+  const floor=team==="dual"?1.03*Math.max(...await Promise.all([start,inUse].filter(Boolean).map(t=>board.pool.run(t,40,4).then(total)))):0;
   const score=dps=>{
     const carry=dps.get(focus)||0;
     if(team==="focus")return carry;
-    const all=[...dps.values()].reduce((a,b)=>a+b,0);
+    if(team==="dual"){
+      // Multiplied like the goal itself, so the second carry always gets a place in the group.
+      const share=(board.share??70)/100;
+      return Math.max(1,carry)**share*Math.max(1,dps.get(board.secondary)||0)**(1-share)*Math.min(1,total(dps)/floor)**2;
+    }
+    const all=total(dps);
     return team==="team"?all:Math.sqrt(carry*all);
   };
   const fight=(groups,samples,seconds)=>Promise.all(groups.map(cells=>board.pool.run({cells,elements},seconds,samples,true).then(score)));
@@ -724,7 +733,7 @@ async function strongestGroups(board,snapshot,start,inUse,focus,best,measureAll)
   const found=await searchGroup({carry:focus,everyone:ids.filter(id=>units[id]?.constellation>0),fight,starts,
     allowed:(id,column)=>Boolean(valid[index.get(id)][middle+column]),
     until:performance.now()+(board.searchTime??120000),stop:()=>Boolean(board.stopAfterRun?.()||board.rosterOk?.()===false),
-    report:x=>board.progress("Trying groups around "+name+" · best "+short(x.score)+(board.turbo?" · 2 min at most":" · 10 min at most"),Math.round(100*Math.min(1,x.spent)),100)});
+    report:x=>board.progress("Trying groups around "+name+(team==="dual"?" + "+board.name(board.secondary):" · best "+short(x.score))+(board.turbo?" · 2 min at most":" · 10 min at most"),Math.round(100*Math.min(1,x.spent)),100)});
   // As close as possible to the row she stands in, but only where nobody in the group aims over the edge.
   const wanted=Math.floor(start.cells.indexOf(focus)/columns)-3;
   const homes=Array.from({length:Math.max(0,Math.floor(n/columns)-rows+1)},(_,row)=>row).sort((a,b)=>Math.abs(a-wanted)-Math.abs(b-wanted)).map(row=>row*columns);
@@ -883,19 +892,21 @@ async function searchPlan(board,plan,alive){
     else result.byId=byId;
     return result;
   }
+  const inUse=formationInUse(snapshot.state.units,plan);
+  const grouped=!repairOnly&&board.pool&&board.groupSearch&&["focus","team","balance","dual"].includes(keys[board.mode]);
+  const pair=board.mode==="Dual Carry";
+  if(grouped&&inUse&&(!board.focus||pair&&!board.secondary)){
+    // On a new board anyone can look strongest. Whoever deals the most in the real team is the carry.
+    const real=[...await board.pool.run(inUse,40,3)].filter(([id])=>!lodgers[id]).sort((a,b)=>b[1]-a[1]).map(([id])=>id);
+    if(!board.focus)focus=real.find(id=>!pair||id!==board.secondary)||focus;
+    if(pair&&!board.secondary)board={...board,secondary:real.find(id=>id!==focus)};
+  }
   if(board.mode==="Dual Carry"&&!board.secondary){
     // Auto: whoever does the most DPS after the first carry.
     const quick=await measure(start,40,1);
     const next=[...quick.byId].filter(([id])=>id!==focus&&!lodgers[id]).sort((a,b)=>b[1]-a[1])[0];
     if(!next)throw Error("Choose two different carries");
     board={...board,secondary:next[0]};
-  }
-  const inUse=formationInUse(snapshot.state.units,plan);
-  const grouped=!repairOnly&&board.pool&&board.groupSearch&&["focus","team","balance"].includes(keys[board.mode]);
-  if(grouped&&!board.focus&&inUse){
-    // On a new board anyone can look strongest. Whoever deals the most in the real team is the carry.
-    const real=await board.pool.run(inUse,40,3);
-    focus=[...real].filter(([id])=>!lodgers[id]).sort((a,b)=>b[1]-a[1])[0]?.[0]||focus;
   }
   board.progress("Measuring current formation");
   const baseline=await measure(start,120,5);
@@ -939,8 +950,9 @@ async function searchPlan(board,plan,alive){
     options.length=Math.min(5,options.length);
   }
   if(grouped){
-    // With Turbo one round. Without it another one from the best so far, until a round hardly adds anything.
-    const began=performance.now();
+    // With Turbo one round. Without it another one from the best so far, until two in a row hardly add anything.
+    // One is not enough: every round builds new groups, and a big jump often comes right after an unlucky one.
+    const began=performance.now();let dry=0;
     for(let round=1;;round++){
       const was=winner?.value,progress=(text,done,all)=>board.progress((board.turbo?"":"Round "+round+" · ")+text,done,all);
       const found=await strongestGroups({...board,progress},snapshot,start,round>1?null:inUse,focus,winner,plans=>Promise.all(plans.map(async t=>{
@@ -955,7 +967,8 @@ async function searchPlan(board,plan,alive){
       }
       options.sort(rank);options.length=Math.min(5,options.length);
       if(winner)board.roundDone?.(winner);
-      if(board.turbo||!winner||was&&winner.value<was*1.02||performance.now()-began>460000||board.stopAfterRun?.()||board.rosterOk?.()===false)break;
+      dry=winner&&winner.value>=(was??1)*1.02?0:dry+1;
+      if(board.turbo||dry>1||performance.now()-began>460000||board.stopAfterRun?.()||board.rosterOk?.()===false)break;
     }
   }
   for(let pass=0;!repairOnly&&!grouped&&pass<runs;pass++){
