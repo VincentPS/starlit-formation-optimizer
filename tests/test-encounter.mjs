@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
 // Test only the scheduler. No running game, GUI or real timers needed.
 const source=readFileSync(new URL("../mod/encounter.mjs",import.meta.url),"utf8");
-const {createSearch}=await import("data:text/javascript,"+encodeURIComponent(source.slice(source.indexOf("const interval"),source.indexOf("export function mountEncounterSearch"))));
+const {createSearch,wanted}=await import("data:text/javascript,"+encodeURIComponent(source.slice(source.indexOf("const interval"),source.indexOf("export function mountEncounterSearch"))));
 function fixture(){
  const state={battleMode:"normal",battlePhase:"battle",currentEnemy:{id:"a"}};
  const pool=["a","b","t"].map(id=>({id}));
@@ -106,4 +106,36 @@ console.log("PASS multi-target, third match, limit and repeat");
  Object.assign(a.state,{battleMode:"normal",currentEnemy:{id:"a"}});a.tick();assert.equal(a.skips,1);
  const b=fixture();b.c.start("t",false);b.state.battleMode="guest";b.tick();assert.equal(b.last.phase,"special","A single search still ends");
 }
+{
+ // A whole rarity, alone, with characters and with Reel. Hunt-only characters are not part of it.
+ const make=order=>{
+  const a=fixture();a.count=0;a.state.currentEnemy={id:"a",rare:1};
+  a.host.pool=()=>[{id:"a",rare:1},{id:"s",rare:4},{id:"angel",rare:5},{id:"l",rare:5}];
+  a.host.huntOnly=id=>id==="angel";
+  a.host.skip=()=>{a.state.currentEnemy=order[a.count++]||{id:"end"+a.count,rare:1}};
+  return a;
+ };
+ const c1={id:"c1",rare:1},s={id:"s",rare:4},angel={id:"angel",rare:5},l={id:"l",rare:5};
+ let a=make([c1,s]);a.c.start([],false,false,[4]);a.tick();assert.equal(a.last.phase,"found");assert.equal(a.count,2);
+ a=make([angel,l]);a.c.start([],false,false,[4,5]);a.tick();assert.equal(a.count,2,"An angel is not just any LR");assert.equal(a.last.phase,"found");
+ a=make([angel]);a.c.start(["angel"],false,false,[4]);assert.equal(a.count,1,"Chosen by name it does count");
+ a=make([l,s]);a.c.start([],true,false,[4]);a.tick();a.tick();assert.equal(a.count,2);assert.equal(a.last.phase,"fighting");
+ a.c.setRepeat(false);assert.equal(a.c.active,false);
+ a=make([s,c1,s]);a.host.reel=()=>a.view;a.view="match";a.c.start([],false,true,[4]);
+ assert.equal(a.count,1,"A match with another rarity is skipped");a.tick();a.tick();assert.equal(a.count,1);assert.equal(a.last.phase,"reel");
+ a.view="miss";a.tick();assert.equal(a.count,2);
+ a=make([c1,angel,l]);let targets=["angel"];a.host.targets=()=>targets;a.c.start([],true,false,[0]);a.tick();
+ assert.equal(a.count,2,"Finds the collection target, angels too");assert.equal(a.last.phase,"fighting");
+ targets=["l"];a.tick();assert.equal(a.count,3,"Follows a new collection target");assert.equal(a.last.phase,"fighting");
+ targets=[];a.tick();assert.equal(a.last.phase,"unavailable","Stops without collection targets");
+ // Missing items: skips whoever has everything, alone and on top of a rarity or a character.
+ const miss={c1:[],s:["lamp"],l:["star"]};
+ a=make([c1,s]);a.host.missing=id=>miss[id]||[];a.c.start([],true,false,[9]);a.tick();assert.equal(a.count,2);assert.equal(a.last.phase,"fighting");
+ miss.s=[];a.tick();assert.equal(a.count,3,"Skipped as soon as she has everything");
+ a=make([s,l]);a.host.missing=id=>miss[id]||[];a.c.start([],false,false,[4,5,9]);a.tick();assert.equal(a.count,2,"A rarity and still missing something");assert.equal(a.last.phase,"found");
+ a=make([]);a.host.missing=()=>[];a.c.start([],true,false,[9]);assert.equal(a.last.phase,"unavailable","Everyone has everything");
+ assert.equal(wanted(new Set(),new Set(),l,{}),false,"Nothing chosen is not everyone");
+ a=make([]);a.c.start([],true,false,[2]);assert.equal(a.last.phase,"unavailable");assert.equal(a.count,0);
+}
+console.log("PASS search by rarity, with characters, Repeat and Reel");
 console.log("PASS Lucky Reel: second symbol, misses, matches, special battles and chosen opponents");

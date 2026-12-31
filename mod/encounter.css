@@ -61,6 +61,20 @@
 .es-menu .es-head strong{flex:1;color:#ffdf92}
 .es-menu .es-head button,.es-menu .es-picks button{height:28px;padding:0 8px;font-size:12px}
 .es-menu .es-head .es-done{background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);color:#241d49}
+.es-menu .es-item[data-group=angel]{--group:#ffd97a}
+.es-menu .es-item[data-group=demon]{--group:#ff7d8c}
+.es-menu .es-item[data-group] .es-face{border-color:var(--group);box-shadow:0 0 0 1px var(--group),0 0 8px var(--group)}
+.es-menu .es-item[data-group] small{color:var(--group)}
+#sa-encounter .es-face.es-rare img{width:88%;height:80%;object-fit:contain}
+#sa-encounter strong.es-rare{display:flex;align-items:center;gap:3px;height:15px}
+#sa-encounter .es-copy:first-child{padding-left:6px}
+#sa-encounter strong.es-rare img{height:12px;max-width:22px;object-fit:contain}
+.es-menu .es-rares{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;flex:none}
+.es-menu .es-rares button{height:32px;padding:0;font-weight:800}
+.es-menu .es-rares .es-follow{grid-column:1/-1;flex-direction:column;gap:2px;height:44px;min-width:0}
+.es-menu .es-follow small{max-width:96%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:500;color:#c5cded}
+.es-menu .es-rares img{height:20px;max-width:90%;object-fit:contain;pointer-events:none}
+.es-menu .es-rares button[aria-pressed=true]{background:#4a4f8f;border-color:#ffdf92;color:#ffdf92}
 .es-menu .es-picks:empty{display:none}
 .es-menu .es-picks .es-chip{display:block;min-width:0;text-overflow:ellipsis;white-space:nowrap;overflow:hidden;background:#383d71}
 .es-menu button:disabled{opacity:.42;cursor:default}

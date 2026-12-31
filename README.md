@@ -2,7 +2,7 @@
 
 [![Mod version](https://img.shields.io/github/v/release/VincentPS/starlit-formation-optimizer?label=mod%20version&color=d9a441)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Downloads](https://img.shields.io/github/downloads/VincentPS/starlit-formation-optimizer/total?label=downloads&color=8b7fd6)](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) [![Steam guide](https://img.shields.io/badge/Steam-guide-4c9fd8?logo=steam)](https://steamcommunity.com/sharedfiles/filedetails/?id=3864383992)
 
-[![Game version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fapi.steampowered.com%2FISteamNews%2FGetNewsForApp%2Fv2%2F%3Fappid%3D4433840%26count%3D30%26maxlength%3D1&search=%22title%22%3A%5Cs%2A%22Version+%28%5B0-9.%5D%2B%29+Update%22&replace=%241&label=game+version&color=4aa37c)](https://store.steampowered.com/news/app/4433840) [![Mod tested on](https://img.shields.io/badge/mod_tested_on-1.3.0-4aa37c)](#game-updates)
+[![Game version](https://img.shields.io/badge/dynamic/regex?url=https%3A%2F%2Fapi.steampowered.com%2FISteamNews%2FGetNewsForApp%2Fv2%2F%3Fappid%3D4433840%26count%3D30%26maxlength%3D1&search=%22title%22%3A%5Cs%2A%22Version+%28%5B0-9.%5D%2B%29+Update%22&replace=%241&label=game+version&color=4aa37c)](https://store.steampowered.com/news/app/4433840) [![Mod tested on](https://img.shields.io/badge/mod_tested_on-1.3.1-4aa37c)](#game-updates)
 
 Unofficial, free sideloader and mod for [Starlit Archive: Idle Collector](https://store.steampowered.com/app/4433840/) on Windows.
 
@@ -11,7 +11,7 @@ The download, the launcher and its folder are called **FormationOptimizer**. Tha
 It does two things:
 
 - **It sideloads the mod.** The launcher starts the game with the mod added, from a small copy of its program files. Art and music are read from your Steam install. Your Steam files are not changed, and you still press Play in Steam as usual.
-- **It adds tools to the game.** A formation optimizer, a Pinboard Builder, an auto climb for Challenge seals, Auto Angels for solo fights against the Satellite Angels, live DPS checks and an opponent search.
+- **It adds tools to the game.** A formation optimizer, upgrade advice, share codes for formations, a Pinboard Builder, an auto climb for Challenge seals, Auto Angels for solo fights against the Satellite Angels, live DPS checks and an opponent search.
 
 **[Download for Windows x64](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest/download/FormationOptimizer-Windows-x64.zip)** | [How to install](#install) | [How to use](#how-to-use) | [Steam guide](https://steamcommunity.com/sharedfiles/filedetails/?id=3864383992) | [Release notes](https://github.com/VincentPS/starlit-formation-optimizer/releases/latest) | [Full guide](docs/INSTALL.txt)
 
@@ -20,7 +20,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.3.3 was checked against game version **1.3.0**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.0 was checked against game version **1.3.1**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -67,7 +67,7 @@ Press Play in Steam and the launcher backs up your save, prepares the mod and st
 
 Open **Formation** in the game. The mod adds the bar with the character, goal, runs and Deep Optimize.
 
-<img src="docs/images/board.webp" alt="Formation Board with six numbered highlights: From current, character, goal, runs, Deep Optimize and Use this formation">
+<img src="docs/images/board.webp" alt="Formation screen with eight numbered highlights: From current, character, goal, runs, Deep Optimize, Use this formation, Share code and Upgrade advice">
 
 1. Click **From current** to start with the formation you use now.
 2. Pick the character you want to boost.
@@ -76,7 +76,9 @@ Open **Formation** in the game. The mod adds the bar with the character, goal, r
 5. Click **Deep Optimize**. When it's done, compare the results and click **Preview formation**.
 6. Click **Use this formation** to save it. Until then, your formation stays as it was.
 
-For a first try, use **Balanced** and **1 run**, with **Turbo** on.
+[Share code](#share-code) (7) and [Upgrade advice](#upgrade-advice) (8) are explained below.
+
+For a first try, use **Balanced** and **1 run**, with **Turbo** on. It ends with a final round that tries hundreds of swaps around your strongest characters and everyone who buffs them. That adds about a minute.
 
 Ability strength does nothing for a character whose own ability also gives ability strength. The game doesn't show that as wasted, but the optimizer does, and it moves those characters to a better place when that costs no DPS.
 
@@ -89,12 +91,31 @@ There are 23 goals, including:
 | Goal | What it does |
 | --- | --- |
 | Focus DPS | Boosts one character |
-| Dual Carry | Boosts two characters, with a slider between them |
+| Dual Carry | Boosts two characters, with a slider between them. On Auto it takes your highest and second highest DPS |
 | Zero Waste | Fixes wasted arrows in as few moves as possible |
 | Mutual Links | Looks for characters that buff each other |
 | Custom | Uses your own weights and DPS limits |
 
 DPS numbers are estimates from the game's own simulator, and it won't always find the best possible formation. **Validate live** measures real battles before and after the change.
+
+### Upgrade advice
+
+Not sure who to invest in next? Open **Formation** and click **Upgrade advice**.
+
+<img src="docs/images/advice.webp" width="560" alt="Upgrade advice window with the best upgrade at the top and a list of others below">
+
+- **Next upgrade** tries upgrades on your most important characters and shows how much DPS each one adds to your team: levels, a signature item, Q7 and Zenith Dew. Levels all cost the same mana, so you can compare them. It doesn't count how long something takes to farm.
+- **Best carries** compares everyone as if they had the same level and gear, so you see who is worth investing in and not who you leveled most. It shows who hits hardest alone, at level 1 and in average Q6 gear with signatures (and Zenith, once you have unlocked it), without favorite, essences, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.
+
+It only calculates and never changes anything. The numbers are estimates from the game's own simulator.
+
+### Share code
+
+Open **Formation** and click **Share code** to copy your formation as a short text. Someone else with the mod can paste it there and click **Preview formation**.
+
+<img src="docs/images/share.webp" width="560" alt="Share code window with your own code and a field to paste one from someone else">
+
+A code holds the characters, their places and elements, not their levels or gear. Characters you don't have yet leave an empty place. It only changes the draft, so **Undo** brings your own formation back.
 
 ### Pinboard Builder
 
@@ -105,7 +126,7 @@ The Builder places your pins and stickers for you.
 1. Open **Pinboard** and click **Builder** in the top right.
 2. Choose one board or all of them, and whether to fill only the empty slots or rebuild everything.
 3. Choose team DPS, focus DPS or a balance, and the character to focus on.
-4. Click **Preview build**. It tests up to three layouts and shows what changes.
+4. Click **Preview build**. It measures what pins do for your strongest characters and everyone who buffs them, tests up to five layouts and shows what changes. If your current board is already the best one, it stays as it is.
 
 Click **Apply build** if you like the result. **Undo build** takes back the last build in the same session.
 
@@ -135,12 +156,17 @@ It stops at 30 members, or when nobody can beat more Angels. Then make your char
 
 Looking for certain characters to fight, or for a Lucky Reel match? The search skips battles until it finds one. You miss the rewards of the battles it skips.
 
-<img src="docs/images/search.webp" width="700" alt="Combat screen with four numbered highlights: the opponent picker, Search, Repeat and Reel">
+<img src="docs/images/search.webp" width="700" alt="Combat screen with seven numbered highlights: the opponent picker, rarities, Collection targets, Missing items, Search, Repeat and Reel">
 
-1. Pick up to three opponents and click **Done**.
-2. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
-3. Turn on **Repeat** to search again after each battle.
-4. Turn on **Reel** to skip every battle without a Lucky Reel match. It starts right away and keeps going until you turn it off, so you don't need Search or Repeat. It waits for the first two symbols and skips when they aren't a pair. With chosen opponents, it only plays battles that have both the opponent and a match, which can take a while. Clear your choice to look for any match. It also works during FEVER: skipping doesn't use up a round, but FEVER takes longer.
+1. Open the picker and choose who to look for. You can combine everything, and also pick up to three characters from the list. Click **Done**.
+2. **Rarities** find any character of that rarity, which is handy for Zenith Dew.
+3. **Collection targets** finds whoever is your collection target in the game, also after you change them.
+4. **Missing items** skips every character who already has everything: star, relic, sacrament, pin, sticker, plate, CD, lamp and both signature items.
+5. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
+6. Turn on **Repeat** to search again after each battle.
+7. Turn on **Reel** to skip every battle without a Lucky Reel match. It starts right away and keeps going until you turn it off, so you don't need Search or Repeat. It waits for the first two symbols and skips when they aren't a pair. With chosen opponents, it only plays battles that have both the opponent and a match, which can take a while. Clear your choice to look for any match. It also works during FEVER: skipping doesn't use up a round, but FEVER takes longer.
+
+Some special characters, like the angels, only appear in battle while they are your collection target in the game. They are greyed out in the list until you set them as one.
 
 The Demon Gate is never skipped. When it is due, the search lets the battle finish so the gate can open. With **Repeat** or **Reel** on, it continues after the gate.
 

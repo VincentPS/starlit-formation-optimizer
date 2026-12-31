@@ -3,6 +3,7 @@ import {createGoals,showMetrics} from "./goal-ui.mjs";
 import {attachLive} from "./live-ui.mjs";
 import {inspectAchievements} from "./achievements.mjs";
 import {runOptimizer,parseRuns} from "./optimizer.mjs";
+import {mountTools,icon,icons} from "./tools-ui.mjs";
 
 const css=document.createElement("link");
 css.rel="stylesheet";
@@ -47,18 +48,19 @@ export function mountOptimizer(host){
   });
   const deep=button(bar,"sa-deep","✦ Deep Optimize",()=>start());
   deep.title="Start Deep Optimize with the selected number of runs";
-  const turbo=button(host.tools,"fb-button sa-turbo","",()=>{
+  const turbo=button(host.tools,"fb-button sa-tool sa-turbo","",()=>{
     localStorage.setItem("optimizerTurbo",String(!useTurbo()));
     refreshTurbo();
   });
   const useTurbo=()=>localStorage.getItem("optimizerTurbo")!=="false";
   function refreshTurbo(){
     turbo.textContent=useTurbo()?"Turbo · On":"Turbo · Off";
+    icon(turbo,icons.turbo);
     turbo.setAttribute("aria-pressed",String(useTurbo()));
     turbo.title="Turbo screens every legal swap and focus position. Strict DPS checks always apply.";
   }
   refreshTurbo();
-  const verify=button(host.tools,"fb-button","Steam achievements",async()=>{
+  const verify=button(host.tools,"fb-button sa-tool sa-steam","Steam achievements",async()=>{
     verify.disabled=true;
     const session=host.session();
     let text;
@@ -76,6 +78,8 @@ export function mountOptimizer(host){
     report.onclose=()=>report.remove();
     report.showModal();
   });
+  icon(verify,icons.steam);
+  mountTools({host,node,button,faces,busy:()=>Boolean(job)});
   const second=mode.attach(()=>openPicker(true));
   second.setAttribute("aria-haspopup","dialog");
   let secondary="",choosingSecond=false;
@@ -98,7 +102,7 @@ export function mountOptimizer(host){
     face(p,r?.id);
     const copy=node(p,"span","sa-label");
     node(copy,"small","",r?role+" · Lv "+r.level:role);
-    node(copy,"strong","",r?.name||(role==="Second"?"Choose a carry":"Auto · highest DPS"));
+    node(copy,"strong","",r?.name||(role==="Second"?"Auto · 2nd highest DPS":"Auto · highest DPS"));
   }
   function paint(){
     second.replaceChildren();
@@ -112,7 +116,7 @@ export function mountOptimizer(host){
     list.replaceChildren();
     const q=input.value.trim().toLowerCase();
     const pair=mode.value==="Dual Carry";
-    for(const r of choosingSecond?roster:[null,...roster]){
+    for(const r of [null,...roster]){
       if(pair&&r&&r.id===(choosingSecond?selected:secondary))continue;
       const id=r?.id||"";
       if(!(r?.name||"Auto highest DPS").toLowerCase().includes(q))continue;
@@ -160,7 +164,7 @@ export function mountOptimizer(host){
   async function start(){
     if(job)return;
     const config={...mode.config(),secondary};
-    if(config.mode==="Dual Carry"&&(!secondary||selected===secondary||roster.length<2)){
+    if(config.mode==="Dual Carry"&&(selected&&selected===secondary||roster.length<2)){
       host.say("Choose a different second carry");openPicker(true);return;
     }
     const runs=config.mode==="Zero Waste"?1:parseRuns(repetitions.value);
@@ -236,10 +240,11 @@ export function mountOptimizer(host){
       stop.textContent=preview?"Cancel":"Close";
       if(preview)button(actions,"sa-deep","Preview formation",()=>done("preview"));
     });
-    function compare({focus,before,start,base,baseline,holdout,best,repair,minimum,candidate,unused}){
+    function compare({focus,secondary:chosen,before,start,base,baseline,holdout,best,repair,minimum,candidate,unused}){
       verifying();
+      if(chosen)config.secondary=chosen;
       head.replaceChildren();face(head,focus);head.append(heading);
-      heading.lastChild.textContent=name(focus)+(config.mode==="Dual Carry"?" + "+name(secondary):"");
+      heading.lastChild.textContent=name(focus)+(config.mode==="Dual Carry"?" + "+name(config.secondary):"");
       heading.firstChild.textContent=mode.value==="Zero Waste"?"Zero Waste · Minimum moves":title+" · "+mode.value+" · "+completed+" / "+runs+" runs";
       body.replaceChildren();
       dialog.classList.add("sa-review");

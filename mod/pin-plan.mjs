@@ -92,9 +92,9 @@ export async function buildPins(snapshot,{scope,fill,focus,mode},alive,progress)
  const ids=units.map(u=>u.id).filter(id=>original.pins[id]||original.stickers?.[id]);
  if(!ids.length)throw Error("No pins for recruited characters");
  const samples=5;
- async function simulate(p){
+ async function simulate(p,seconds=120,count=samples){
   if(!alive())throw Error("Cancelled");
-  const by=await estimateDpsByUnit({...state,pinboard:p},120,{positions:null,samples},combat,
+  const by=await estimateDpsByUnit({...state,pinboard:p},seconds,{positions:null,samples:count},combat,
     {sliceMs:10,cancelled:()=>!alive()});
   if(!by||!alive())throw Error("Cancelled");
   const team=[...by.values()].reduce((a,b)=>a+b,0);
@@ -107,7 +107,7 @@ export async function buildPins(snapshot,{scope,fill,focus,mode},alive,progress)
  if(!state.units[focus])throw Error("Focus unavailable");
  const personal=mode==="Focus DPS"?1:mode==="Balanced" ? .5 : 0;
  const weights=new Map(units.map(u=>[u.id,(1-personal)*(baseline.by.get(u.id)||0)/baseline.team+(u.id===focus?personal:0)]));
- const models=new Map();
+ const models=new Map(),feeds=new Map(),speeds=new Map();
  for(const id of ids){
   const u=state.units[id],base=combat.getBaseStats(u),mods=u.equipmentCombat||{},row=rows.get(Math.floor(u.position/5))?.multipliers||{};
   function raw(b){
@@ -115,10 +115,11 @@ export async function buildPins(snapshot,{scope,fill,focus,mode},alive,progress)
     const profile=getEquipmentAbilityProfile({...u,pinBonuses:b,traitPotencyBonus:0});
     const {uptime}=estimateEquipmentUptime(stats.speed,profile.procChance,profile.duration,profile.cooldown);
     const power=stats.attack*stats.speed*(1+stats.critRate/100*(stats.critMult-1));
-    return {power,work:uptime*(1+(b.ability||0)),profile};
+    return {speed:stats.speed,power,work:uptime*(1+(b.ability||0)),profile};
   }
   const ref=raw(pinUnitBonuses(original,id));
   const targets=equipmentTargetPositions(u.position,abilityReachTokens(ref.profile));
+  feeds.set(id,ref.profile.type?[...targets].map(pos=>positions.get(pos)?.id).filter(x=>x&&x!==id):[]);speeds.set(id,ref.speed);
   let reach=0;
   if(ref.profile.type)for(const pos of targets)reach+=weights.get(positions.get(pos)?.id)||0;
   models.set(id,b=>{
@@ -126,7 +127,9 @@ export async function buildPins(snapshot,{scope,fill,focus,mode},alive,progress)
     return {own:(weights.get(id)||0)*v.power/Math.max(1,ref.power),support:reach*v.work};
   });
  }
- let best=null,high=-Infinity;
+ const scoreOf=(x,y)=>personal*x.focus/Math.max(1,y.focus)+(1-personal)*x.team/y.team;
+ // Only something better than the current layout is ever proposed.
+ let best={plan:original,after:baseline},high=1+1e-6;
  const unique=new Set();
  const signature=p=>JSON.stringify(p.placed.map(x=>[x.board,x.unitId,placedKind(x)].join("/")).sort());
  for(const [i,weight] of [0,.45,1.5].entries()){
@@ -138,8 +141,46 @@ export async function buildPins(snapshot,{scope,fill,focus,mode},alive,progress)
    if(unique.has(key))continue;
    unique.add(key);
    const after=key===signature(original)?baseline:await simulate(p);
-   const score=personal*after.focus/Math.max(1,baseline.focus)+(1-personal)*after.team/baseline.team;
+   const score=scoreOf(after,baseline);
    if(score>high){high=score;best={plan:p,after}}
+ }
+ // Measure what extra pins really do for the carries, everyone who feeds them and everyone who feeds those.
+ // A short simulation per character and board gives the value; the pins then go where they add the most.
+ const ranked=[...baseline.by].sort((a,b)=>b[1]-a[1]).map(([id])=>id);
+ const important=new Set([focus,...ranked.slice(0,3)]);
+ let ring=new Set(important);
+ for(let step=0;step<2;step++){
+   ring=new Set([...feeds].filter(([id,to])=>!important.has(id)&&to.some(x=>ring.has(x))).map(([id])=>id));
+   for(const id of ring)if(important.size<36)important.add(id);
+ }
+ const probes=ids.filter(id=>important.has(id)),keys=["attack","critRate","critMult","speed","ability"].filter(k=>boards.includes(k)||boards.includes("all"));
+ const size={attack:x=>Math.log(1+x),critMult:x=>Math.log(1+x),ability:x=>Math.log(1+x),critRate:x=>x};
+ for(let round=1;round<=2;round++){
+   const from=best.plan,quick=await simulate(from,40,1),worth=new Map();
+   for(const [i,id] of probes.entries()){
+     progress("Measuring pins · round "+round+" / 2 · "+(i+1)+" / "+probes.length);
+     const now=pinUnitBonuses(from,id),list=[];
+     for(const key of keys){
+       const f=key==="speed"?x=>Math.log(Math.max(1,speeds.get(id))+x):size[key];
+       const extra=Array.from({length:3},(_,n)=>({id:1e9+n,board:key,unitId:id,x:.5,y:.5,r:0,kind:"sticker"}));
+       const trial={...from,boards:[...new Set([...from.boards,key])],placed:[...from.placed,...extra],revision:(from.revision||0)+1};
+       const gain=Math.log(Math.max(1e-9,scoreOf(await simulate(trial,40,1),quick)));
+       const step=f((now[key]||0)+3*STICKER_PIN_EQUIVALENT*PIN_EFFECT_PER_PIN[key])-f(now[key]||0);
+       if(gain>0&&step>0)list.push([key,f,gain/step]);
+     }
+     worth.set(id,list);
+   }
+   progress("Testing the measured layout · round "+round+" / 2");
+   const p=allocate(original,ids,boards,fill,(id,b)=>{
+     const v=models.get(id)(b);
+     return (worth.get(id)||[]).reduce((sum,[key,f,w])=>sum+w*f(b[key]||0),1e-7*(v.own+v.support));
+   });
+   const key=signature(p);
+   if(unique.has(key))break;
+   unique.add(key);
+   const after=await simulate(p),score=scoreOf(after,baseline);
+   if(score<=high)break;
+   high=score;best={plan:p,after};
  }
  return {...best,baseline,focus,boards,tested:unique.size,samples};
 }

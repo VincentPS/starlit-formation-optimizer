@@ -25,11 +25,26 @@ PINBOARD BUILDER
 Open Pinboard > Builder. Pick one board or all unlocked boards. Fill empty
 slots only keeps existing placements. Rebuild redistributes available pins
 and stickers on the selected boards. Select Team DPS, Focus DPS or Balanced.
-Preview build compares the current layout with up to three candidate layouts.
+Preview build measures what extra pins do for your strongest characters and
+everyone who buffs them, and compares the current layout with up to five others.
+It never proposes a layout with a lower score than your current one.
 Open each board to inspect the proposed layout and character changes.
 Apply build uses the game's normal save flow. Undo build is available in
 Builder for the last unchanged layout during this session. End live validation
 before changing pins. Scores are estimates and may differ from live combat.
+
+UPGRADE ADVICE
+Open Formation and click Upgrade advice. Next upgrade tries levels, signature
+items, Q7 and Zenith Dew on your most important characters and shows the extra
+team DPS of each. Levels all cost the same mana. Farming time is not counted.
+Best carries shows who hits hardest alone, at level 1 in average Q6 gear with
+signatures and without other bonuses. It only calculates and changes nothing.
+
+SHARE CODE
+Open Formation and click Share code to copy your formation as text, or to paste
+a code from someone else. It holds characters, places and elements, no levels
+or gear. Characters you don't have leave an empty place. It only changes the
+draft. Undo brings your own formation back.
 
 AUTO ANGELS (SOLO)
 Open the details of any character, click the Angel slot, choose Solo and click
@@ -53,7 +68,13 @@ After the ending of seal 11 it continues once you close the ending.
 It never starts on launch.
 
 ENCOUNTER SEARCH
-Select up to three opponents next to Skip. Click a name again to remove it.
+Select one or more rarities, up to three opponents, or both, next to Skip. Click
+one again to remove it. Special characters like the angels only appear in battle
+while they are your collection target in the game. Until then they are greyed out.
+Collection targets looks for your collection targets in the game and follows
+along when you change them. Missing items skips every character who already has
+her star, relic, sacrament, pin, sticker, plate, CD, lamp and both signature
+items. It works alone or together with everything else you choose.
 Click Done and Search. The first match wins, in any order. Search repeats
 the normal Skip action until any chosen opponent appears. Stop or Escape
 cancels the search. Repeat lets each match finish and resumes searching
@@ -104,9 +125,10 @@ Open the goal picker, search by name or browse Damage, Stats, Support and
 Advanced. Every mode requires zero wasted targets. Turbo is enabled by
 default. Strict checks protect both DPS estimates except as specified below.
 - Pure Hypercarry protects the focus only. Team damage may drop.
-- Dual Carry requires two different units. The slider weights their relative
-  DPS gains. Team DPS stays protected, but an individual carry can lose DPS.
-  Auto picks the strongest other unit. Both placements are scanned in Turbo.
+- Dual Carry requires two different units. The slider weights how many times
+  more or less DPS each one gets. Losing half counts as much as gaining double.
+  Team DPS stays protected, but an individual carry can lose DPS.
+  Auto picks your highest DPS first and your second highest second. Both placements are scanned in Turbo.
 - Custom uses relative improvements with the weights you save. You can turn
   the two DPS safeguards on or off, require 100% average focus crit or keep
   the resonance count. A weight of zero ignores a goal. One must be positive.
@@ -135,7 +157,9 @@ Turbo is on by default. Once wasted targets are repaired, each run scores
 all legal pair swaps and all reachable focus placements on the occupied
 cells, including placements that need a cycle. These scores use a quick
 approximation, then up to 21 candidates per carry get short combat simulations and
-up to five per run get longer comparisons. The final DPS checks use the
+up to five per run get longer comparisons. After the last run, a final round
+tries up to 600 swaps around the characters that matter most and keeps those
+that raise your score. That adds about a minute. The final DPS checks use the
 game simulator. Counts shown refer to the latest scan. No global optimum
 or live DPS gain is guaranteed. Turn Turbo off for the classic search.
 Start with 1 to 6 runs. Larger counts take more time. Click Deep Optimize.

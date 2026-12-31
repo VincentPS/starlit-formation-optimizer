@@ -1,0 +1,14 @@
+import assert from "node:assert/strict";
+import {encodeShare,decodeShare} from "../mod/share-code.mjs";
+const small="5_12f 3_4 - - 1_85 5_116w 2_7d 4_100i 5_1l";
+assert.equal(decodeShare(encodeShare(small)),small);
+assert.equal(decodeShare(encodeShare(small+" - - -")),small,"Empty places at the end are left out");
+const big=Array.from({length:300},(_,i)=>i%17?(1+i%5)+"_"+(1+i)+["","f","w","i","d","l"][i%6]:"-").join(" "),code=encodeShare(big);
+assert.equal(decodeShare(code),big);assert.ok(code.length<1000,"Fits in a Steam comment: "+code.length);
+assert.match(code,/^SQT1-[\w-]+$/);
+assert.equal(decodeShare("My team!\n"+code.replace(/(.{40})/g,"$1\n")+"\n(have fun)"),big,"Text around it and split lines");
+assert.equal(decodeShare(code+" thanks"),big,"Words after it");
+assert.equal(decodeShare(code.slice(0,-9)),null);assert.equal(decodeShare(code.slice(0,60)+"A"+code.slice(61)),code[60]==="A"?big:null);
+for(const bad of ["","hello","SQT1-","SQT1-AAAA","SQT2-abc",null])assert.equal(decodeShare(bad),null);
+assert.equal(encodeShare("- - -"),"");assert.throws(()=>encodeShare("5_12f nope_1234567_x 9_1"));
+console.log("PASS share code: round trip, empty places, elements, 300 characters, text around it and damaged codes");

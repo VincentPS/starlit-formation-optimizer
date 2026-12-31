@@ -203,7 +203,7 @@ export function mountPinBuilder(host){
          const lower=r.after.team<r.baseline.team||r.after.focus<r.baseline.focus;
          if(lower)node(body,"p","sa-down","Estimated DPS drops for the team or selected character. Review before applying.");
          btn(actions,"Back",refresh);btn(actions,"Cancel",close);
-         if(layoutKey(r.plan)===layoutKey(original))node(body,"p","sa-note","No changes available for this selection.");
+         if(layoutKey(r.plan)===layoutKey(original))node(body,"p","sa-note","Your current pinboard is already the best one tested. Nothing to change.");
          else btn(actions,lower?"Apply anyway":"Apply build",()=>{
            if(!valid()||!host.snapshot()||!validPlan(host.data(),r.plan))return message("The board changed. Reopen Builder.");
            if(!host.commit(r.plan))return message("Finish dragging or placing an item first.");

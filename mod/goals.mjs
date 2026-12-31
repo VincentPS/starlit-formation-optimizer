@@ -38,7 +38,10 @@ export function objective(board,x,y){
   if(k==="balance")return (ratio(x.focus,y.focus)+ratio(x.team,y.team))/2;
   if(k==="dual"){
     const share=(board.share??70)/100;
-    return share*ratio(x.focus,y.focus)+(1-share)*ratio(x.second,y.second);
+    // Multiplied, not added. A second carry who starts near zero can grow a million times,
+    // and added up that would hide the first one losing everything.
+    const times=k=>Math.max(1,x[k])/Math.max(1,y[k]);
+    return times("focus")**share*times("second")**(1-share);
   }
   if(k==="custom"){
     let score=0,total=0;

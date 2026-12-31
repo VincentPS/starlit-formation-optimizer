@@ -3,7 +3,15 @@ import {makeProbe,goals,objective,safeguards,validBuild} from "../mod/goals.mjs"
 const base={focus:100,second:20,team:500,attack:1000,crit:75,rows:2};
 const other={focus:110,second:30,team:480,attack:1200,crit:100,rows:3};
 assert.equal(goals.length,23);
-assert.ok(Math.abs(objective({mode:"Dual Carry",share:70},other,base)-1.22)<1e-10);
+{
+ const dual=(share,focus,second)=>objective({mode:"Dual Carry",share},{focus,second},{focus:100,second:100});
+ assert.equal(dual(70,100,100),1);assert.ok(dual(70,120,100)>dual(70,100,120),"The first carry counts more at 70%");
+ assert.ok(dual(30,120,100)<dual(30,100,120));assert.ok(Math.abs(dual(50,200,50)-1)<1e-12,"Twice as much and half as much cancel out");
+ // Reported by a player: 99% for the first carry, who lost everything because the second one started near zero.
+ assert.ok(objective({mode:"Dual Carry",share:99},{focus:12.8e21,second:3.338e18},{focus:75.3e27,second:2.755e12})<.001);
+ assert.ok(objective({mode:"Dual Carry",share:99},{focus:75.3e27,second:3.338e18},{focus:75.3e27,second:2.755e12})>1,"Growing the second without a loss is still a win");
+ assert.ok(Number.isFinite(dual(50,0,1e30)));
+}
 assert.equal(objective({mode:"Custom",weights:{attack:100,crit:0}},other,base),1.2);
 assert.deepEqual(safeguards({mode:"Pure Hypercarry"}),["focus"]);
 assert.deepEqual(safeguards({mode:"Custom",keepTeam:false}),["focus"]);

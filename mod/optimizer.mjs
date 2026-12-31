@@ -643,6 +643,77 @@ export function tidyBoosts(plan,board,units,keep){
   return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length,unused:now};
 }
 
+// The final round looks at the places that feed the carries, directly or through one other
+// character, and picks who could do better there. Only swaps without wasted targets count.
+export function finalSwaps(plan,board,units,dps,keep,{limit=600,perPlace=16}={}){
+  const {slots,ids,valid,links}=geometry(plan,board.analyse),n=ids.length;
+  const at=new Map(slots.map((p,j)=>[p,j])),all=ids.map((_,i)=>i);
+  const strongest=all.slice().sort((a,b)=>(dps?.get(ids[b])||0)-(dps?.get(ids[a])||0)).slice(0,2);
+  const weight=new Map([...all.filter(i=>keep.includes(ids[i])),...strongest].map(i=>[i,1]));
+  const fixed=new Set(weight.keys()),places=[];
+  let ring=new Set(fixed);
+  for(const w of [.5,.25]){
+    const next=all.filter(j=>!weight.has(j)&&links[j][j].some(p=>ring.has(at.get(p))));
+    for(const j of next)weight.set(j,w);
+    places.push(...next);ring=new Set(next);
+  }
+  // How much character i would bring from place j to those who matter.
+  const worth=(i,j)=>links[i][j].reduce((sum,p)=>{
+    const r=at.get(p);
+    return r===undefined||r===i||!weight.has(r)?sum:sum+weight.get(r)*board.linkValue(ids[i],ids[r],slots[j],p);
+  },0);
+  const lists=places.map(j=>{
+    const options=all.filter(i=>i!==j&&!fixed.has(i)&&valid[i][j]&&valid[j][i])
+      .map(i=>({a:ids[i],b:ids[j],type:units[ids[i]].trait?.type,gain:worth(i,j)+worth(j,i)-worth(j,j)-worth(i,i)}))
+      .sort((x,y)=>y.gain-x.gain);
+    const seen=new Set(options.slice(0,perPlace).map(x=>x.type));
+    // One of every other kind, because the estimate cannot see everything.
+    return [...options.slice(0,perPlace),...options.slice(perPlace).filter(x=>!seen.has(x.type)&&seen.add(x.type))];
+  });
+  const swaps=[],known=new Set();
+  for(let k=0;swaps.length<limit&&lists.some(l=>k<l.length);k++)for(const list of lists){
+    const x=list[k];if(!x||swaps.length>=limit)continue;
+    const key=[x.a,x.b].sort().join(" ");
+    if(!known.has(key)){known.add(key);swaps.push([x.a,x.b])}
+  }
+  return swaps;
+}
+
+// Tries those swaps in the simulator and keeps the ones that really help, one after another.
+async function finalRound(from,board,units,measure,baseline,keep,budget=60000){
+  if(!board.linkValue)return null;
+  board.progress("Final round");
+  const quick=await measure(from,40,1),started=performance.now(),found=[];
+  const swapped=(plan,[a,b])=>{
+    const cells=plan.cells.slice(),i=cells.indexOf(a),j=cells.indexOf(b);
+    cells[i]=b;cells[j]=a;
+    const model=board.analyse(cells,plan.elements);
+    return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length};
+  };
+  const swaps=finalSwaps(from,board,units,quick.byId,keep);
+  for(const [i,pair] of swaps.entries()){
+    if(performance.now()-started>budget)break;
+    board.progress("Final round · trying swaps",i+1,swaps.length);
+    const t=swapped(from,pair);
+    if(!t)continue;
+    const stats=await measure(t,40,1),value=objective(board,stats,quick);
+    if(value>1&&safe(stats,quick,board))found.push({pair,value});
+  }
+  found.sort((x,y)=>y.value-x.value);
+  const top=found.slice(0,12),moved=new Set();
+  let best=null,stats=from.stats||baseline,value=objective(board,stats,baseline);
+  for(const [i,{pair}] of top.entries()){
+    board.progress("Final round · checking swaps",i+1,top.length);
+    if(pair.some(id=>moved.has(id)))continue;
+    const t=swapped(best||from,pair);
+    if(!t)continue;
+    t.stats=await measure(t,120,5);t.value=objective(board,t.stats,baseline);
+    if(t.value<=value||!safe(t.stats,stats,board)||!safe(t.stats,baseline,board))continue;
+    best=t;stats=t.stats;value=t.value;pair.forEach(id=>moved.add(id));
+  }
+  return best;
+}
+
 export async function search(board,plan,alive){
   const runs=parseRuns(board.runs??1);
   if(!runs)throw new RangeError("Enter a positive whole number of runs.");
@@ -655,7 +726,7 @@ export async function search(board,plan,alive){
   const lodgers=snapshot.state.lodgers||{};
   if(source.length!==plan.cells.filter(Boolean).length)throw Error("Roster changed");
   let focus=board.focus;
-  if(board.mode==="Dual Carry"&&(!board.secondary||!snapshot.state.units[board.secondary]||focus===board.secondary))throw Error("Choose two different carries");
+  if(board.mode==="Dual Carry"&&board.secondary&&(!snapshot.state.units[board.secondary]||focus===board.secondary))throw Error("Choose two different carries");
   board.progress("Evaluating buffs per recipient");
   board={...board,linkValue:board.linkValue||await receiverValues(snapshot,start,board,alive)};
   const measurements=new Map();
@@ -704,13 +775,20 @@ export async function search(board,plan,alive){
     else result.byId=byId;
     return result;
   }
+  if(board.mode==="Dual Carry"&&!board.secondary){
+    // Auto: whoever does the most DPS after the first carry.
+    const quick=await measure(start,40,1);
+    const next=[...quick.byId].filter(([id])=>id!==focus&&!lodgers[id]).sort((a,b)=>b[1]-a[1])[0];
+    if(!next)throw Error("Choose two different carries");
+    board={...board,secondary:next[0]};
+  }
   board.progress("Measuring current formation");
   const baseline=await measure(start,120,5);
   const unused=t=>t.unused??=unusedBoosts(t.cells,board.analyse(t.cells,t.elements).links,snapshot.state.units);
   const rank=(a,b)=>b.value-a.value||unused(a)-unused(b)||a.moved-b.moved||b.rows-a.rows;
   const repairOnly=board.mode==="Zero Waste";
   const attempts=before?repairs(start,board.analyse,focus,board.linkValue):[];
-  if(before&&!attempts.length)return {before,focus,start,best:null};
+  if(before&&!attempts.length)return {before,focus,secondary:board.secondary,start,best:null};
   for(const [i,t] of attempts.entries()){
     board.progress("Repairing wasted targets",i+1,attempts.length);
     t.stats=await measure(t,120,5);
@@ -749,9 +827,18 @@ export async function search(board,plan,alive){
     if(board.stopAfterRun?.()||board.rosterOk?.()===false)break;
   }
 
+  const carries=[focus,board.secondary].filter(Boolean);
+  if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before)){
+    const polished=await finalRound(winner||start,board,snapshot.state.units,measure,baseline,carries);
+    if(polished){
+      polished.moved=movedFrom(polished.cells,plan.cells);
+      options.push(polished);winner=polished;
+    }
+  }
+
   // Last step: put ability strength to use where it does nothing now, as long as no DPS is lost.
   if(!repairOnly&&board.mode!=="Mutual Links"&&(winner||!before)){
-    const from=winner||start,tidy=tidyBoosts(from,board,snapshot.state.units,[focus,board.secondary].filter(Boolean));
+    const from=winner||start,tidy=tidyBoosts(from,board,snapshot.state.units,carries);
     if(tidy){
       board.progress("Putting ability strength to use");
       tidy.moved=movedFrom(tidy.cells,plan.cells);
@@ -810,7 +897,7 @@ export async function search(board,plan,alive){
   if(candidate&&minimal&&candidate!==minimal&&!candidate.reasons.length&&
       (!safe(candidate.stats,minimal.stats,board)||!safe(candidate.fresh,minimal.fresh,board)))
     candidate.reasons.push("Lower DPS than the minimum-move repair");
-  return {before,focus,start,base,baseline,holdout,best,candidate,repair:minimal,minimum:attempts[0]?.moved??0,unused:unused(start)};
+  return {before,focus,secondary:board.secondary,start,base,baseline,holdout,best,candidate,repair:minimal,minimum:attempts[0]?.moved??0,unused:unused(start)};
 }
 
 async function deepPass(board,plan,alive,units,measure,base){

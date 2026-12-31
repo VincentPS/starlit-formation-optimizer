@@ -44,3 +44,22 @@ for(const fill of [true,false]){
 assert.equal(validPlan(input,{placed:[{...input.placed[0],unitId:"unknown"}]}),false);
 assert.equal(validPlan(input,{placed:[{...input.placed[0],board:"unknown"}]}),false);
 console.log("PASS six board caps, stickers, locked boards, inventory, round trip, fill only and isolation");
+{
+ // The builder never proposes something worse, and finds the characters who feed the carry through others.
+ const {buildPins}=await load("ui/pin-plan.mjs");
+ const trait=(target)=>({type:"trait_potency_add",value:30,duration:15,target});
+ const make=(id,position,t)=>({id,position,element:"fire",constellation:1,trait:t,equipmentCombat:{},starMultiplier:1,relicBonuses:{},achievementBonuses:{}});
+ // far feeds near, near feeds carry. idle does nothing for anyone.
+ const units={far:make("far",0,trait("right")),near:make("near",1,trait("right")),carry:make("carry",2,{type:"attack_mult",value:1.2,duration:15,target:"self"}),idle:make("idle",12,trait("left"))};
+ const boards=["attack","critRate","critMult","speed","ability","all"],own={far:200,near:200,carry:200,idle:200};
+ const dps=(state)=>{const b=id=>pinUnitBonuses(state.pinboard,id);return new Map([["carry",1e6*(1+b("carry").attack)*(1+b("near").ability)*(1+b("far").ability)**2],["near",1],["far",1],["idle",1]])};
+ const run=(pinboard,mode="Focus DPS")=>buildPins({state:{units,pinboard},combat:{getBaseStats:()=>({attack:10,speed:1000,critRate:0,critMult:2}),getRowBonuses:()=>new Map()},estimateDpsByUnit:async s=>dps(s)},
+   {scope:"allBoards",fill:false,focus:"carry",mode},()=>true,()=>{});
+ const empty=normalizePinboardState({boards,pins:own,stickers:{}}),a=await run(empty);
+ const ability=id=>boardPins(a.plan,"ability","pin").filter(x=>x.unitId===id).length;
+ assert.ok(a.after.focus>a.baseline.focus);assert.ok(ability("far")>ability("near"),"The indirect helper is worth the most");assert.equal(ability("idle"),0);
+ assert.equal(boardPins(a.plan,"attack","pin").every(x=>x.unitId==="carry"),true);
+ const again=await run(a.plan);assert.ok(again.after.focus>=again.baseline.focus,"Never worse than the current board");
+ assert.equal(layoutKey(again.plan),layoutKey(a.plan),"The best board stays as it is");
+}
+console.log("PASS pin builder: never worse, indirect helpers and an unchanged best board");

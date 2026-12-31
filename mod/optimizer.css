@@ -103,4 +103,51 @@ dialog.sa-review .sa-stats tr:not(.sa-final) td{font-weight:500;font-size:.93em}
 dialog.sa-review .sa-stats .sa-final{background:#ffffff09}
 dialog.sa-review .sa-actions{position:sticky;bottom:0;background:#191b3c}
 
-#formation-board .fb-tools .sa-turbo[aria-pressed="true"]{background:#233e51;color:#a6f6e1;border-color:#64c0b3}
+
+dialog.sa-extra .sa-row{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+dialog.sa-extra .sa-row button{padding:.5em .9em}
+dialog.sa-extra .sa-row button[aria-pressed=true]{background:#4a4f8f;border-color:#ffdf92;color:#ffdf92}
+dialog.sa-extra .sa-code{box-sizing:border-box;width:100%;resize:none;padding:10px;background:#101334;color:#f7f6ff;border:1px solid var(--edge);border-radius:5px;font:500 13px/1.35 monospace;word-break:break-all;user-select:text}
+dialog.sa-extra .sa-code::placeholder{color:#afb6d3}
+dialog.sa-extra .sa-lines{max-height:46vh;overflow:auto;overscroll-behavior:contain;scrollbar-color:#717bad #191934}
+dialog.sa-extra .sa-line{display:flex;align-items:center;gap:12px;padding:5px 8px 5px 5px;border-bottom:1px solid #ffffff20;background:linear-gradient(90deg,#4a4f8f66,#4a4f8f66) no-repeat left/calc(100% * var(--share)) 100%}
+dialog.sa-extra .sa-line .sa-face{width:66px}
+dialog.sa-extra .sa-line strong{font-size:1em}
+dialog.sa-extra .sa-gain{margin-left:auto;font-weight:750;color:#86eccb;font-variant-numeric:tabular-nums}
+dialog.sa-extra .sa-alert{padding:11px 14px;margin-bottom:12px;border:1px solid #ff9aa8;border-left-width:5px;border-radius:5px;background:#562533;color:#ffe5df;font-weight:700}
+dialog.sa-extra .sa-alert::before{content:"⚠";margin-right:9px;color:#ffc883}
+dialog.sa-extra .sa-code[aria-invalid=true]{border-color:#ff9aa8}
+dialog.sa-extra .sa-tabs button[aria-pressed=true]{background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);color:#241d49;border-color:#fff1cd;font-weight:800}
+dialog.sa-extra{width:min(760px,95vw)}
+dialog.sa-extra .sa-hero{display:flex;align-items:center;gap:18px;margin-top:12px;border:1px solid #ffdf92;border-radius:8px;overflow:hidden;background:linear-gradient(100deg,#4a3f7a,#1c2250)}
+dialog.sa-extra .sa-art{align-self:stretch;flex:none;width:min(190px,26vw);min-height:176px;background:#21193f 50% 18%/cover no-repeat}
+dialog.sa-extra .sa-what{flex:1;min-width:0;display:grid;gap:3px}
+dialog.sa-extra .sa-hero .sa-what{gap:8px;padding:12px 0}
+dialog.sa-extra .sa-hero .sa-what strong{font-size:1.4em;line-height:1.2}
+dialog.sa-extra .sa-tag{justify-self:start;padding:3px 9px;border-radius:4px;background:linear-gradient(112deg,#ffe4aa,#ffcfc7 44%,#d0caff);color:#241d49;font-size:.8em;font-weight:800;text-transform:uppercase}
+dialog.sa-extra .sa-big{color:#86eccb;font-size:1.22em;font-weight:800}
+dialog.sa-extra .sa-item{position:relative;display:grid;place-items:center;flex:none;box-sizing:border-box;width:52px;height:52px;border:1px solid #d6bd91;border-radius:5px;background:radial-gradient(#534477,#21193f);overflow:hidden}
+dialog.sa-extra .sa-item img{display:block;width:100%;height:100%;object-fit:contain}
+dialog.sa-extra .sa-item b{position:absolute;right:0;bottom:0;padding:3px 5px;border-radius:4px 0 0;background:#ffe09f;color:#241d49;font-size:11px;line-height:1;font-weight:800}
+dialog.sa-extra .sa-item b:only-child{position:static;padding:0;background:none;color:#ffe09f;font-size:17px}
+dialog.sa-extra .sa-hero .sa-item b:only-child{font-size:34px}
+dialog.sa-extra .sa-hero .sa-item{width:104px;height:104px;margin-right:18px}
+dialog.sa-extra .sa-steps{display:grid;gap:7px;margin-top:9px;max-height:36vh;overflow:auto;overscroll-behavior:contain;scrollbar-color:#717bad #191934}
+dialog.sa-extra .sa-step{display:flex;align-items:center;gap:13px;padding:7px 14px 7px 8px;border:1px solid #7575ad66;border-radius:7px;background:#ffffff0b}
+dialog.sa-extra .sa-step .sa-face{width:84px}
+dialog.sa-extra .sa-step strong{font-size:1.06em;line-height:1.25}
+dialog.sa-extra .sa-rank{width:20px;text-align:center;color:#afb6d3;font-weight:800}
+dialog.sa-extra .sa-step .sa-gain{text-align:right;font-size:1.2em}
+dialog.sa-extra .sa-step .sa-gain small{display:block;font-size:.62em}
+#formation-board .fb-tools .sa-tool{display:inline-flex;align-items:center;gap:.5em;color:#fff;font-weight:700}
+#formation-board .fb-tools .sa-tool svg{width:1.15em;height:1.15em;flex:none;fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#formation-board .fb-tools .sa-share{background:linear-gradient(112deg,#4b3f8f,#2c5a8f);border-color:#a9a7ff}
+#formation-board .fb-tools .sa-share svg{color:#bfe6ff}
+#formation-board .fb-tools .sa-advice{background:linear-gradient(112deg,#5a3f7a,#7a4a55);border-color:#ffdf92}
+#formation-board .fb-tools .sa-advice svg{color:#ffdf92}
+#formation-board .fb-tools .sa-tool:hover{filter:brightness(1.17)}
+#formation-board .fb-tools .sa-turbo{background:#1b2049;border-color:#7575ad;color:#c5cded}
+#formation-board .fb-tools .sa-turbo[aria-pressed="true"]{background:linear-gradient(112deg,#17635f,#235a7a);border-color:#7ee1cc;color:#fff}
+#formation-board .fb-tools .sa-turbo[aria-pressed="true"] svg{fill:#a6f6e1;color:#a6f6e1}
+#formation-board .fb-tools .sa-steam{background:linear-gradient(112deg,#171d25,#1b2838 45%,#2a475e);border-color:#66c0f4}
+#formation-board .fb-tools .sa-steam svg{fill:#fff;stroke:none;width:1.3em;height:1.3em}
