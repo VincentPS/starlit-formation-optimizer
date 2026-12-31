@@ -689,38 +689,89 @@ export function finalSwaps(plan,board,units,dps,keep,{limit=600,perPlace=16}={})
   return swaps;
 }
 
+function swapPair(board,plan,[a,b]){
+  const cells=plan.cells.slice(),i=cells.indexOf(a),j=cells.indexOf(b);
+  cells[i]=b;cells[j]=a;
+  const model=board.analyse(cells,plan.elements);
+  return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length};
+}
+
+// Swaps never use an empty place. So fill the gaps first, with whoever stands furthest away.
+export function fillGaps(plan,board,keep=[]){
+  let cells=plan.cells.slice();
+  const last=()=>cells.findLastIndex(Boolean);
+  for(let gap=0;gap<cells.length;gap++){
+    if(cells[gap]||gap>last())continue;
+    const misses=board.analyse(cells,plan.elements).misses.length;
+    for(let from=last(),tries=0;from>gap&&tries<60;from--){
+      if(!cells[from]||keep.includes(cells[from]))continue;
+      tries++;
+      const next=cells.slice();next[gap]=cells[from];next[from]=null;
+      if(board.analyse(next,plan.elements).misses.length>misses)continue;
+      cells=next;break;
+    }
+  }
+  if(cells.every((id,i)=>id===plan.cells[i]))return null;
+  const model=board.analyse(cells,plan.elements);
+  return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length};
+}
+
+// Moves the carry sideways together with everyone around her. On her own she would leave her buffers behind,
+// so a normal search never gets her out of a corner. Whoever drops off one side comes back on the other.
+// "reach" is how many rows above and below come along. Gives every way to do it without wasted targets.
+export function shiftGroup(plan,board,carry,by,reach=Infinity){
+  const row=Math.floor(plan.cells.indexOf(carry)/5),cells=plan.cells.slice();
+  for(let r=Math.max(0,row-reach);r<=row+reach&&r*5+4<cells.length;r++){
+    const line=plan.cells.slice(r*5,r*5+5);
+    line.forEach((id,c)=>cells[r*5+(c+by+5)%5]=id);
+  }
+  if(cells.every((id,i)=>id===plan.cells[i]))return [];
+  const moved={cells,elements:plan.elements},model=board.analyse(cells,plan.elements);
+  if(model.misses.length)return repairs(moved,board.analyse,carry,board.linkValue);
+  return [{...moved,rows:model.outlook.filter(x=>x?.full).length}];
+}
+
+// The formation in use, which can be another one than the draft on the board.
+export function formationInUse(units,plan){
+  const list=Object.values(units),cells=plan.cells.map(()=>null);
+  for(const u of list){
+    if(!Number.isInteger(u.position)||u.position<0||cells[u.position])return null;
+    cells[u.position]=u.id;
+  }
+  const elements=Object.fromEntries(list.map(u=>[u.id,u.element]));
+  const same=cells.length===plan.cells.length&&cells.every((id,i)=>(id||null)===(plan.cells[i]||null))&&list.every(u=>(plan.elements[u.id]??u.element)===u.element);
+  return same?null:{cells:Array.from(cells,id=>id||null),elements};
+}
+
 // Tries those swaps in the simulator and keeps the ones that really help, one after another.
-async function finalRound(from,board,units,measure,baseline,keep,{budget=45000,limit=200}={}){
+async function finalRound(from,board,units,measure,baseline,keep,{budget=45000,limit=200,rough=false}={}){
   if(!board.linkValue)return null;
   board.progress("Final round");
   // Luck decides a single battle, however long it is. A few tell much more,
   // and 40 seconds is enough for buffs that build up.
-  const quick=await measure(from,40,1),short3=await measure(from,40,3),started=performance.now(),found=[];
-  const swapped=(plan,[a,b])=>{
-    const cells=plan.cells.slice(),i=cells.indexOf(a),j=cells.indexOf(b);
-    cells[i]=b;cells[j]=a;
-    const model=board.analyse(cells,plan.elements);
-    return model.misses.length?null:{cells,elements:plan.elements,rows:model.outlook.filter(x=>x?.full).length};
-  };
+  const quick=await measure(from,40,1),short3=rough?quick:await measure(from,40,3),started=performance.now(),found=[];
+  const swapped=(plan,pair)=>swapPair(board,plan,pair);
   const swaps=finalSwaps(from,board,units,quick.byId,keep,{limit});
   await each(board,swaps,async(pair,i)=>{
     if(performance.now()-started>budget)return false;
     board.progress("Final round · trying swaps",i+1,swaps.length);
     const t=swapped(from,pair);
-    if(t)found.push({pair,t,value:objective(board,await measure(t,40,3),short3)});
+    if(t)found.push({pair,t,value:objective(board,rough?await measure(t,40,1):await measure(t,40,3),short3)});
   });
   found.sort((x,y)=>y.value-x.value);
-  const top=found.filter(x=>x.value>1).slice(0,8);
+  // Far below the top the gains are large, so short battles and more swaps at once are fine.
+  const top=found.filter(x=>x.value>1).slice(0,rough?16:8),check=t=>rough?measure(t,40,3):measure(t,120,5);
+  if(rough)baseline=await check(from);
   // Measured next to each other first. The loop below then mostly finds them ready.
-  if(board.pool)await each(board,top,x=>measure(x.t,120,5).then(()=>{}));
+  if(board.pool)await each(board,top,x=>check(x.t).then(()=>{}));
   const moved=new Set();
-  let best=null,stats=from.stats||baseline,value=objective(board,stats,baseline);
+  let best=null,stats=rough?baseline:from.stats||baseline,value=objective(board,stats,baseline);
   for(const [i,{pair}] of top.entries()){
     board.progress("Final round · checking swaps",i+1,top.length);
     if(pair.some(id=>moved.has(id)))continue;
     const t=swapped(best||from,pair);
     if(!t)continue;
-    t.stats=await measure(t,120,5);t.value=objective(board,t.stats,baseline);
+    t.stats=await check(t);t.value=objective(board,t.stats,baseline);
     if(t.value<=value||!safe(t.stats,stats,board)||!safe(t.stats,baseline,board))continue;
     best=t;stats=t.stats;value=t.value;pair.forEach(id=>moved.add(id));
   }
@@ -904,6 +955,12 @@ async function searchPlan(board,plan,alive){
   let alternative=attempts[0]||null;
   const provisional=()=>!winner||alternative&&alternative.value>winner.value?alternative:winner;
   const options=[],tested=new Set();
+  const filled=!before&&!repairOnly&&!board.seed?fillGaps(start,board,[focus,board.secondary].filter(Boolean)):null;
+  if(filled){
+    filled.moved=movedFrom(filled.cells,plan.cells);
+    filled.stats=await measure(filled,120,5);filled.value=objective(board,filled.stats,baseline);
+    if(safe(filled.stats,baseline,board)){winner=filled;options.push(filled)}
+  }
   async function searchFrom(pass,label,linkValue){
     if(!alive())throw Error("Cancelled");
     // The automatic recommendation still respects both DPS checks.
@@ -960,6 +1017,49 @@ async function searchPlan(board,plan,alive){
       }
       if(winner)board.roundDone?.(winner);
       if(!winner||winner.value<was*1.02||performance.now()-started>150000||board.stopAfterRun?.()||board.rosterOk?.()===false)break;
+    }
+  }
+
+  // Stuck right away? Then take the carry to another column with her whole group and climb on from there.
+  // At first that is much weaker, because everyone around has to be found again. So every column gets
+  // rough and quick rounds first, and only the best two are worked out in full.
+  if(board.pool&&board.turbo&&!before&&!repairOnly&&!board.seed&&board.mode!=="Mutual Links"&&(winner?.value??1)<1.02){
+    const started=performance.now(),stop=()=>performance.now()-started>200000||board.stopAfterRun?.()||board.rosterOk?.()===false;
+    const from=winner||start,column=from.cells.indexOf(focus)%5;
+    board.progress("Moving the whole group");
+    const ways=[2,1,3,0,4].filter(x=>x!==column).flatMap(x=>[Infinity,2,4].flatMap(reach=>shiftGroup(from,board,focus,x-column,reach)));
+    await each(board,ways,async(t,i)=>{
+      board.progress("Moving the whole group",i+1,ways.length);
+      t.value=objective(board,await measure(t,40,3),baseline);
+    });
+    // Whatever starts far behind the best one never catches up.
+    ways.sort((a,b)=>b.value-a.value);
+    let list=ways.filter((t,i)=>t.value>ways[0].value*.15&&!ways.slice(0,i).some(x=>x.cells.every((id,k)=>id===t.cells[k]))).slice(0,5);
+    for(const t of list)t.stats=await measure(t,120,5);
+    async function climb(t,rounds,rough){
+      for(let round=0;round<rounds&&!stop();round++){
+        const label="Moving the whole group · "+(list.indexOf(t)+1)+" / "+list.length+" · ";
+        const up=await finalRound(t,{...board,progress:(text,i,n)=>board.progress(label+text.replace("Final round · ",""),i,n)},snapshot.state.units,measure,t.stats,carries,{rough});
+        if(up)Object.assign(t,{cells:up.cells,rows:up.rows,stats:up.stats});
+        if(!up||up.value<(rough?1.1:1.02))break;
+      }
+      if(rough)t.stats=await measure(t,120,5);
+      t.value=objective(board,t.stats,baseline);
+    }
+    for(const t of list)await climb(t,4,true);
+    list.sort((a,b)=>b.value-a.value);list.length=Math.min(2,list.length);
+    for(const t of list){
+      await climb(t,6,false);
+      // The wide search sees other swaps than the rounds do.
+      if(stop())break;
+      const seen=(await turboPass({...board,focus,tested:new Set(),profile:snapshot.profile,coverage:null,progress:(text,i,n)=>board.progress("Moving the whole group · "+text,i,n)},t,alive,snapshot.state.units,measure,t.stats))
+        .find(x=>x.value>1.02&&!board.analyse(x.cells,x.elements).misses.length);
+      if(seen){Object.assign(t,{cells:seen.cells,elements:seen.elements,rows:seen.rows,stats:seen.stats});await climb(t,6,false)}
+    }
+    list.sort((a,b)=>b.value-a.value);
+    const t=list[0];
+    if(t&&t.value>(winner?.value??1)*1.002&&safe(t.stats,winner?.stats||baseline,board)){
+      winner={...t,moved:movedFrom(t.cells,plan.cells)};options.push(winner);board.roundDone?.(winner);
     }
   }
 
@@ -1025,7 +1125,9 @@ async function searchPlan(board,plan,alive){
   if(candidate&&minimal&&candidate!==minimal&&!candidate.reasons.length&&
       (!safe(candidate.stats,minimal.stats,board)||!safe(candidate.fresh,minimal.fresh,board)))
     candidate.reasons.push("Lower DPS than the minimum-move repair");
-  return {before,focus,secondary:board.secondary,start,base,baseline,holdout,best,candidate,repair:minimal,minimum:attempts[0]?.moved??0,unused:unused(start)};
+  const inUse=board.seed?null:formationInUse(snapshot.state.units,plan);
+  if(inUse){board.progress("Measuring the formation you use now");inUse.stats=await measure(inUse,120,15)}
+  return {inUse,before,focus,secondary:board.secondary,start,base,baseline,holdout,best,candidate,repair:minimal,minimum:attempts[0]?.moved??0,unused:unused(start)};
 }
 
 async function deepPass(board,plan,alive,units,measure,base){

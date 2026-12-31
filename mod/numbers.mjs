@@ -11,3 +11,11 @@ export function short(value){
  if(step>=units.length)return value.toExponential(2).replace("e+","e");
  return Number((value/1000**step).toPrecision(4))+units[step];
 }
+
+// The change between two numbers. From ten times as much on, a percentage says nothing anymore.
+export function change(from,to){
+ if(!from)return to?"new":"—";
+ if(to/from>=10)return "×"+short(Number((to/from).toPrecision(3)));
+ const percent=100*(to-from)/Math.abs(from);
+ return (percent>0?"+":"")+percent.toFixed(2)+"%";
+}

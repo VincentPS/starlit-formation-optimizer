@@ -414,13 +414,14 @@ partial class Launcher {
      var start=new ProcessStartInfo(selected,string.Join(" ",Array.ConvertAll(args,Quote))){
        WorkingDirectory=System.IO.Path.GetDirectoryName(selected),UseShellExecute=false};
      bool vanilla=selected==original;
-     Report(3,vanilla?"Starting the original game":"Starting Starlit Archive",vanilla?"The mod is off.":"Waiting for the game window…");
+     Report(3,vanilla?"Starting the original game":"Starting Starlit Archive",vanilla?(SafeForOnce()?"The game closed unexpectedly last time. The mod is back the next time you play.":"The mod is off."):"Waiting for the game window…");
      window.Refresh();
      Log(Version+" starting "+(vanilla?"original":"mod "+System.IO.Path.GetFileName(start.WorkingDirectory)));
      if(!vanilla&&FirstStart(used))start.EnvironmentVariables["FORMATION_OPTIMIZER_UPDATED"]=Version;
      try{child=Process.Start(start);}
      catch{if(!vanilla)System.IO.File.WriteAllText(Safe,"Launch error");throw;}
      if(!vanilla)System.IO.File.WriteAllText(LastVersion,Version);
+     else if(SafeForOnce())System.IO.File.Delete(Safe);
      // Let the game take focus immediately. Never hold a user at a fixed delay.
      var watch=Stopwatch.StartNew();
      try{

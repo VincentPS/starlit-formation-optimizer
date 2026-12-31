@@ -32,6 +32,10 @@ partial class Launcher {
    Publish("v9.9.9",good,null,"https://example.com/"+Package);Require(Fails(()=>FindUpdate()).Contains("address"),"Other address");
    Publish("v9.9.8",good);Require(Fails(()=>FindUpdate()).Contains("different version"),"Version inside the zip");
    Publish("v9.9.9",Zip(fresh,"../FormationOptimizer.exe"));Fails(()=>FindUpdate());
+   Require(!SafeForOnce(),"No Safe Mode");
+   File.WriteAllText(Safe,"Abnormal exit");Require(SafeForOnce(),"Once after a crash");
+   File.WriteAllText(Safe,"Launch error");Require(SafeForOnce(),"Once after a failed start");
+   File.WriteAllText(Safe,Version);Require(!SafeForOnce(),"Chosen by the player");File.Delete(Safe);
    Console.WriteLine("PASS update check: same, older, checksum, address, version and zip contents");
 
    string folder=Directory.CreateDirectory(Path.Combine(Store,"my launcher")).FullName,target=Path.Combine(folder,"FormationOptimizer.exe"),previous=Path.Combine(folder,"FormationOptimizer.previous.exe");

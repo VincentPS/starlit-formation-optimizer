@@ -20,7 +20,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.1 was checked against game version **1.3.1**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.2 was checked against game version **1.3.1**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -78,6 +78,10 @@ Open **Formation** in the game. The mod adds the bar with the character, goal an
 [Share code](#share-code) (6) and [Upgrade advice](#upgrade-advice) (7) are explained below.
 
 For a first try, use **Balanced** with **Turbo** on. It tries hundreds of swaps around your strongest characters and everyone who buffs them, and searches again from every better formation until it stops improving. That usually takes about a minute, and longer on a slower PC or when there is a lot to win. **Finish after this round** ends it earlier.
+
+Run it again after a big change. When small changes stop helping, it moves your carry to another column together with everyone around her, and searches on from there. That takes a bit longer. When nothing is better, it says so.
+
+If the board holds another draft than the formation you use, the results also tell you when the one in use is stronger.
 
 Ability strength does nothing for a character whose own ability also gives ability strength. The game doesn't show that as wasted, but the optimizer does, and it moves those characters to a better place when that costs no DPS.
 
@@ -180,7 +184,7 @@ When you quit, the launcher backs up your save again if it changed and removes o
 | Problem | Try this |
 | --- | --- |
 | Steam can't find the launcher | Clear Launch Options, open the launcher and copy the line again. |
-| The game starts without the mod | Open the launcher and check that **Safe Mode** is off. If a game update broke the mod, wait for a new version. The launcher installs it by itself. |
+| The game starts without the mod | Open the launcher and check that **Safe Mode** is off. After a crash, one start is without the mod (before version 1.4.2, Safe Mode stayed on until you turned it off). If a game update broke the mod, wait for a new version. The launcher installs it by itself. |
 | Your antivirus removes the launcher | Some antivirus programs, such as Avast (`IDP.Generic`), warn about it because it isn't digitally signed and starts a changed copy of the game. Only use the download from this page. If you trust it, restore the file and add an exception for `FormationOptimizer.exe` only. Leave your antivirus on. |
 | Starting seems stuck | Look at the progress window, or open the launcher and click **Open diagnostics**. |
 | Not enough space | Close the game and click **Clear game copies**. |

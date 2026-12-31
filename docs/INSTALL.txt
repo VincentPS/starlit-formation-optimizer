@@ -163,7 +163,9 @@ up to five per search get longer comparisons. After that, a final round
 tries up to 200 swaps around the characters that matter most and keeps those
 that raise your score. Then it searches again
 from every better formation until it stops improving. That usually takes about a
-minute, longer on a slower PC. The final DPS checks use the
+minute, longer on a slower PC. When small changes stop
+helping, it moves the carry to another column with her whole group. If the
+formation you use is stronger than the result, it warns you. The final DPS checks use the
 game simulator. Counts shown refer to the latest scan. No global optimum
 or live DPS gain is guaranteed. Turn Turbo off for the classic search.
 You no longer choose a number of runs. Finish after this round stops earlier and
@@ -196,7 +198,9 @@ Steam Cloud conflicts before playing. Never share save or backup files.
 COMPATIBILITY AND DIAGNOSTICS
 If mod preparation fails the launcher explains why and starts the original
 game after acknowledgement. If the modded process exits with an error it sets
-Safe Mode for the next launch. Safe Mode stays enabled until unchecked.
+Safe Mode for the next launch. After
+that one start the mod is back. When you turn Safe Mode on yourself, it stays on
+until you turn it off.
 Updates can require a newer optimizer. A successful launch does not prove that
 every game feature still works. Open diagnostics for local launcher events.
 On Formation Board click Steam achievements to compare earned achievements

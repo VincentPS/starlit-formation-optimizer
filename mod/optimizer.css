@@ -147,3 +147,5 @@ dialog.sa-extra .sa-step .sa-gain small{display:block;font-size:.62em}
 #formation-board .fb-tools .sa-turbo[aria-pressed="true"] svg{fill:#a6f6e1;color:#a6f6e1}
 #formation-board .fb-tools .sa-steam{background:linear-gradient(112deg,#171d25,#1b2838 45%,#2a475e);border-color:#66c0f4}
 #formation-board .fb-tools .sa-steam svg{fill:#fff;stroke:none;width:1.3em;height:1.3em}
+dialog.sa-review .sa-best{display:grid;gap:7px;margin:14px 0;padding:18px 20px;border:1px solid #7ee1cc;border-radius:8px;background:linear-gradient(112deg,#17635f88,#235a7a88)}
+dialog.sa-review .sa-best .sa-big{color:#a6f6e1;font-size:1.5em;font-weight:800}

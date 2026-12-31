@@ -13,6 +13,12 @@ partial class Launcher {
  static string Store=Home, Roaming=Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
  static string Backups{get{return Path.Combine(Store,"Backups");}}
  static string Safe{get{return Path.Combine(Store,"safe-mode.txt");}}
+ // After a crash the mod is off for one start only. Turned on by the player, Safe Mode stays on.
+ static bool SafeForOnce(){
+  if(!File.Exists(Safe))return false;
+  string reason=File.ReadAllText(Safe).Trim();
+  return reason=="Abnormal exit"||reason=="Launch error";
+ }
  static string LogPath{get{return Path.Combine(Store,"launcher.log");}}
  static bool WaitUntilClosed(Func<bool> running,Action<int> pause){
   for(int n=0;n<60;n++){

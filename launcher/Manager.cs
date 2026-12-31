@@ -17,7 +17,7 @@ partial class Launcher {
   };
   var status=new Label{Top=0,Left=0,Width=650,Height=52,BackColor=Color.FromArgb(29,31,71),ForeColor=Color.White,TextAlign=ContentAlignment.MiddleLeft};
   f.Controls.Add(status);
-  var safe=new CheckBox{Left=20,Top=196,Width=610,Height=26,Checked=File.Exists(Safe),Text="Safe Mode   ·   Start the original game on the next Steam launch"};
+  var safe=new CheckBox{Left=20,Top=196,Width=610,Height=26,Checked=File.Exists(Safe),Text="Safe Mode   ·   Start the original game, without the mod, until you turn this off"};
   Action refresh=()=>status.Text="     "+Version+"     |     "+(File.Exists(Safe)?"Safe Mode":"Mod enabled")+"     |     "+Directory.GetDirectories(Store).Count(Owned)+" game copies     |     "+(Running()?"Game running":"Game closed");
   refresh();
   label("In Steam, open Starlit Archive → Properties → General → Launch Options.\nKeep a copy of existing options. Paste this line and start with Play.",66);
@@ -92,7 +92,7 @@ partial class Launcher {
   }
   Log("Exit "+result);
   ShutdownWithProgress(original,program,result);
-  if(result!=0&&program!=original){File.WriteAllText(Safe,"Abnormal exit");MessageBox.Show("The game exited unexpectedly. Safe Mode is enabled for the next launch.",Title);}
+  if(result!=0&&program!=original){File.WriteAllText(Safe,"Abnormal exit");MessageBox.Show("The game exited unexpectedly. The next start is without the mod. After that it is back.",Title);}
   return result;
  }
 }

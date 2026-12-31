@@ -4,7 +4,7 @@ import {cellsOf} from "../systems/equipment-combat.js";
 import {signatureWorld} from "../works/demon-signatures.js";
 const same=(a,b)=>a.size===b.size&&[...a].every(([id,x])=>Math.abs(x-(b.get(id)??NaN))<=Math.abs(x)*1e-9);
 
-export async function createPool(snapshot,plan,size=Math.max(1,Math.min(8,Math.floor((navigator.hardwareConcurrency||2)/2)))){
+export async function createPool(snapshot,plan,size=Math.max(1,Math.min(12,Math.floor((navigator.hardwareConcurrency||2)/2)))){
  if(size<2||typeof Worker!=="function")return null;
  const {state,combat}=snapshot,lodgers=state.lodgers||{},workers=[],waiting=[],open=new Map();
  let next=1,closed=false;

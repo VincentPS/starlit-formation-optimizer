@@ -1,4 +1,4 @@
-import {short} from "./numbers.mjs";
+import {short,change} from "./numbers.mjs";
 import {goals,labels,metricsFor,defaultWeights,safeguards,objective} from "./goals.mjs";
 const sheet=document.createElement("link");
 sheet.rel="stylesheet";sheet.href=new URL("goals.css",import.meta.url).href;document.head.append(sheet);
@@ -164,7 +164,7 @@ export function showMetrics(node,parent,board,t,base,name){
   const row=node(table,"tr","");
   node(row,"td","",k==="second"?name(board.secondary)+" DPS":labels[k]);
   node(row,"td","",fmt(k,a));node(row,"td","",fmt(k,b));
-  node(row,"td",b>a?"sa-up":b<a?"sa-down":"",a?(b>a?"+":"")+((b-a)/Math.abs(a)*100).toFixed(2)+"%":b?"new":"—");
+  node(row,"td",b>a?"sa-up":b<a?"sa-down":"",change(a,b));
  }
  if(["Dual Carry","Custom"].includes(board.mode)){
    const v=(objective(board,t.stats,base)-1)*100;

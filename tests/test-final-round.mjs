@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import {search,freshPlan,finalSwaps} from "../mod/optimizer.mjs";
+import {search,freshPlan,finalSwaps,formationInUse,shiftGroup,fillGaps} from "../mod/optimizer.mjs";
 // Everyone buffs the character to the right. c4 is the carry, c3 feeds the carry, c2 feeds c3.
 const n=15,cells=Array.from({length:n},(_,i)=>"c"+i),power={c3:2,c2:2,c12:9,c7:5};
 const units=Object.fromEntries(cells.map((id,i)=>[id,{id,element:"fire",elementOptions:["fire"],trait:i%5===4?{}:{type:i%2?"attack_mult":"speed_mult",value:power[id]||1}}]));
@@ -64,5 +64,41 @@ const board={mode:"Focus DPS",runs:1,turbo:true,focus:"c4",name:id=>id,progress(
  const again=await search(make(seat),{cells:top,elements:{}},()=>true);
  assert.equal(again.best,null,"No advice when the current formation is just as good");
  await assert.rejects(search(make(w=>w.slice(1)),{cells,elements:{}},()=>true),/left someone out/);
+}
+{
+ // The formation in use counts when the board holds another draft.
+ const placed=Object.fromEntries(cells.map((id,i)=>[id,{...units[id],position:i}]));
+ assert.equal(formationInUse(placed,{cells,elements:{}}),null,"The board shows the formation in use");
+ const draft=cells.slice();draft[0]="c1";draft[1]="c0";
+ assert.deepEqual(formationInUse(placed,{cells:draft,elements:{}}).cells,cells);
+ assert.ok(formationInUse(placed,{cells,elements:{c0:"water"}}),"Another element is another formation");
+ const own=()=>({state:{units:placed},combat:{},estimateDpsByUnit:board.snapshot().estimateDpsByUnit});
+ const weak=cells.slice();[weak[3],weak[7]]=[weak[7],weak[3]];
+ const r=await search({...board,snapshot:own},{cells:weak,elements:{}},()=>true);
+ assert.equal(r.inUse.stats.focus,dpsOf(cells));assert.equal((await search({...board,snapshot:own},{cells,elements:{}},()=>true)).inUse,null);
+}
+{
+ // The carry and her helpers move together, and everyone else keeps her place.
+ const big=Array.from({length:45},(_,i)=>"u"+i),free={...board,analyse:()=>({links:[],misses:[],outlook:[]})};
+ const [t]=shiftGroup({cells:big,elements:{}},free,"u20",2,2);
+ assert.equal(shiftGroup({cells:big,elements:{}},free,"u20",2)[0].cells.indexOf("u0"),2,"Or the whole board");
+ assert.equal(t.cells.indexOf("u20"),22);assert.equal(t.cells.indexOf("u21"),23);assert.equal(t.cells.indexOf("u15"),17);assert.equal(t.cells.indexOf("u24"),21);
+ assert.deepEqual(t.cells.slice(0,10),big.slice(0,10));assert.deepEqual(t.cells.slice(35),big.slice(35));
+ assert.deepEqual([...t.cells].sort(),[...big].sort());
+}
+{
+ // Gaps are filled from the back, and a row with a gap moves along like any other.
+ const free={...board,analyse:()=>({links:[],misses:[],outlook:[]})},gaps=Array.from({length:25},(_,i)=>i===7||i===11||i>21?null:"u"+i);
+ const t=fillGaps({cells:gaps,elements:{}},free,["u21"]);
+ assert.equal(t.cells[7],"u20");assert.equal(t.cells[11],"u19");assert.equal(t.cells[21],"u21","The carry stays");
+ assert.deepEqual([...t.cells.filter(Boolean)].sort(),[...gaps.filter(Boolean)].sort());
+ assert.equal(fillGaps({cells:t.cells.slice(0,19),elements:{}},free),null,"Nothing to fill");
+ const [m]=shiftGroup({cells:gaps,elements:{}},free,"u6",1);assert.equal(m.cells[7],"u6");assert.equal(m.cells[8],null);assert.equal(m.cells[9],"u8");
+ // The empty place next to the carry gets used.
+ const open=cells.slice();open[3]=null;open.push("c3");
+ const seen=c=>{const links=[];c.forEach((id,i)=>{if(id&&i%5<4&&units[id].trait.type&&c[i+1])links.push({from:i,to:i+1})});return {links,misses:[],outlook:[]}};
+ const holes={...board,analyse:seen,snapshot:()=>({state:{units},combat:{},estimateDpsByUnit:async(_,s,{positions})=>{const c=[];for(const [id,p] of positions)c[p]=id;const at=c.indexOf("c4");return new Map(cells.map(id=>[id,id==="c4"?100*(c[at-1]?strength(c[at-1]):0)+1:1]))}})};
+ const r=await search(holes,{cells:open,elements:{}},()=>true);
+ assert.ok(r.best.cells[r.best.cells.indexOf("c4")-1],"Someone stands next to the carry now");assert.ok(r.best.stats.focus>=901);
 }
 console.log("PASS final round: best places first, carry stays, no wasted targets, swaps add up, round after round, cancel");

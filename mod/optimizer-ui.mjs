@@ -1,4 +1,4 @@
-import {short} from "./numbers.mjs";
+import {short,change} from "./numbers.mjs";
 import {createGoals,showMetrics} from "./goal-ui.mjs";
 import {attachLive} from "./live-ui.mjs";
 import {inspectAchievements} from "./achievements.mjs";
@@ -216,7 +216,7 @@ export function mountOptimizer(host){
       stop.textContent=preview?"Cancel":"Close";
       if(preview)button(actions,"sa-deep","Preview formation",()=>done("preview"));
     });
-    function compare({focus,secondary:chosen,before,start,base,baseline,holdout,best,repair,minimum,candidate,unused}){
+    async function compare({inUse,focus,secondary:chosen,before,start,base,baseline,holdout,best,repair,minimum,candidate,unused}){
       verifying();
       if(chosen)config.secondary=chosen;
       head.replaceChildren();face(head,focus);head.append(heading);
@@ -237,9 +237,28 @@ export function mountOptimizer(host){
         showMetrics(node,body,config,{stats:base},base,name);
         return wait(false);
       }
+      const locked=candidate?.reasons.includes("Custom requirements not met");
+      // The board can hold a draft that is weaker than the formation in use. Then a gain on that draft means little.
+      const weaker=stats=>inUse&&(stats.team<inUse.stats.team||stats.focus<inUse.stats.focus);
+      const warn=(parent,stats)=>{
+        if(!weaker(stats))return;
+        const alert=node(parent,"div","sa-risk");alert.setAttribute("role","alert");
+        node(alert,"strong","","The formation you use now is stronger");
+        node(alert,"div","",short(inUse.stats.team)+" team DPS in use · "+short(stats.team)+" here. Cancel, click From current and search from there.");
+      };
+      if(!best&&rejected&&!locked&&!before){
+        const box=node(body,"div","sa-best");
+        node(box,"strong","","Nothing better found");
+        node(box,"span","sa-big",short(base.team)+" team DPS");
+        node(box,"span","","This search could not improve the formation on the board. Try again after your next upgrade.");
+        warn(body,base);
+        actions.replaceChildren(stop);stop.textContent="Close";
+        const next=await new Promise(done=>{resolve=done;button(actions,"","Show the closest one",()=>done("look"))});
+        if(next!=="look")return next;
+        box.remove();for(const old of body.querySelectorAll(".sa-risk"))old.remove();
+      }
       const controls=node(body,"div","sa-controls");
       let policy=null;
-      const locked=candidate?.reasons.includes("Custom requirements not met");
       if(rejected&&!locked&&!fast){
         policy=node(controls,"select","sa-proposal");
         policy.setAttribute("aria-label","DPS protection");
@@ -261,6 +280,7 @@ export function mountOptimizer(host){
           actions.replaceChildren(stop);
           stop.textContent=allowed||failed&&!locked?"Cancel":"Close";
           result.replaceChildren();
+          warn(result,t.stats);
           if(failed){
             const alert=node(result,"div","sa-risk");
             node(alert,"strong","",locked?"Custom requirements not met":"DPS warning · Not recommended");
@@ -285,7 +305,7 @@ export function mountOptimizer(host){
               }
               const diff=b[key]-a[key];
               node(row,"td",diff>0?"sa-up":diff<0?"sa-down":"",
-                a[key]?(diff>0?"+":"")+(100*diff/a[key]).toFixed(2)+"%":"—");
+                change(a[key],b[key]));
             }
           }
           const foot=node(result,"div","sa-summary");
@@ -296,7 +316,7 @@ export function mountOptimizer(host){
           }
           node(foot,"span","","Resonance  "+start.rows+" → "+t.rows);
           node(foot,"span","",t.moved+" moved"+(before?" · minimum "+minimum:""));
-          node(result,"p","sa-note","Each sample covers "+(config.mode==="Sustained DPS"?240:120)+" combat seconds. Preview changes only the draft.");
+          node(result,"p","sa-note","Each sample covers "+(config.mode==="Sustained DPS"?240:120)+" combat seconds. Preview changes only the draft."+(fast&&!failed&&config.mode!=="Zero Waste"&&config.mode!=="Mutual Links"?" Run it again afterwards: once small changes stop helping, it tries moving your carry with her whole group.":""));
           if(allowed){
             live.offer(actions,{start,base,best:t,focus,name:name(focus),mode:(override?"Experimental · ":"")+mode.value},done);
             if(!failed)button(actions,"sa-deep",id==="repair"?"Preview repair":"Preview formation",()=>done(id));
