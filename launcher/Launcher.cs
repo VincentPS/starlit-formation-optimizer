@@ -11,8 +11,8 @@ using System.Windows.Forms;
 using System.Drawing;
 using D=System.Collections.Generic.Dictionary<string,object>;
 
-[assembly: AssemblyVersion("1.4.2.0")]
-[assembly: AssemblyInformationalVersion("1.4.2")]
+[assembly: AssemblyVersion("1.4.3.0")]
+[assembly: AssemblyInformationalVersion("1.4.3")]
 [assembly: AssemblyProduct("Starlit QoL Toolkit")]
 [assembly: AssemblyTitle("Starlit QoL Toolkit launcher")]
 [assembly: AssemblyDescription("Unofficial mod launcher for Starlit Archive: Idle Collector. https://github.com/VincentPS/starlit-formation-optimizer")]
@@ -77,7 +77,7 @@ partial class Launcher {
    int length=br.ReadInt32();
    Require(length>0&&length<30000000&&offset>=16+length,"Unsupported archive");
    var header=br.ReadBytes(length);
-   string[] mods={"optimizer-ui.mjs","optimizer.mjs","optimizer.css","achievements.mjs","live-ui.mjs","live-dps.mjs","goals.mjs","goal-ui.mjs","goals.css","encounter.mjs","encounter.css","pin-builder.mjs","pin-plan.mjs","pin-builder.css","seal-farm.mjs","seal-farm.css","numbers.mjs","update-note.mjs","auto-solo.mjs","share-code.mjs","upgrades.mjs","tools-ui.mjs","battle-pool.mjs","battle-worker.mjs"};
+   string[] mods={"optimizer-ui.mjs","optimizer.mjs","optimizer.css","achievements.mjs","live-ui.mjs","live-dps.mjs","goals.mjs","goal-ui.mjs","goals.css","encounter.mjs","encounter.css","pin-builder.mjs","pin-plan.mjs","pin-builder.css","seal-farm.mjs","seal-farm.css","numbers.mjs","update-note.mjs","auto-solo.mjs","share-code.mjs","upgrades.mjs","tools-ui.mjs","battle-pool.mjs","battle-worker.mjs","signature-reach.mjs"};
    string version=Digest(header),sourceId=Stamp(source)+Stamp(archive)+dir;
    // Launcher UI changes alone do not require a new copy. Bump schema if Patch changes.
    string rendererId="renderer-3:"+Digest(Resource("sideload.js"))+Digest(Resource("telemetry.json"))+Digest(Resource("integration.json"))+string.Concat(mods.Select(n=>Digest(Resource(n))));

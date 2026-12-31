@@ -345,7 +345,7 @@ export function mountOptimizer(host){
       if(!isOpen())return;
       const startingIds=host.liveUnits().map(u=>u.id).sort().join(",");
       const startPool=async(...x)=>(await import("./battle-pool.mjs")).createPool(...x);
-      await runOptimizer({...host,...config,startPool,turbo:fast,coverage,runs,passDone,roundDone:best=>passDone(completed,best),stopAfterRun:()=>early,verifying,
+      await runOptimizer({...host,...config,startPool,loadReach:()=>import("./signature-reach.mjs"),turbo:fast,coverage,runs,passDone,roundDone:best=>passDone(completed,best),stopAfterRun:()=>early,verifying,
         rosterOk:()=>startingIds===host.liveUnits().map(u=>u.id).sort().join(","),mode:mode.value,focus:selected,
         isOpen,name,progress,compare,question:(_,msg)=>{verifying();body.replaceChildren();node(body,"p","sa-note",msg);return wait(false)}});
     }finally{cancel()}

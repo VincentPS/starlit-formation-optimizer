@@ -37,7 +37,8 @@ export function assign(cost) {
 
 
 // Rotate the roster to obtain the exact reach and waste of each possible placement.
-function geometry(plan, analyse) {
+// "reach" adds the places that only a signature jewel reaches.
+function geometry(plan, analyse, reach) {
   const {cells,elements}=plan;
   const slots=cells.flatMap((id,i)=>id?[i]:[]);
   const ids=slots.map(i=>cells[i]), n=ids.length;
@@ -56,6 +57,12 @@ function geometry(plan, analyse) {
       links[(j+s)%n][j].push(to);
     }
   }
+  if(reach)ids.forEach((id,i)=>{
+    for(const [r,c] of reach.get(id)||[])slots.forEach((x,j)=>{
+      const column=x%5+c,to=x+r*5+c;
+      if(column>=0&&column<5&&index.has(to)&&!links[i][j].includes(to))links[i][j].push(to);
+    });
+  });
   return {slots,ids,valid,links};
 }
 
@@ -213,7 +220,7 @@ export function parseRuns(value){
 // From a legal seed, i -> j is feasible exactly when j can reach i via
 // legal moves. A reverse BFS gives a shortest return path for every slot.
 export async function scanTurbo(plan,board,units,damage,alive){
-  const {slots,ids,links,valid}=geometry(plan,board.analyse);
+  const {slots,ids,links,valid}=geometry(plan,board.analyse,board.reach);
   const n=ids.length,f=ids.indexOf(board.focus);
   if(f<0||ids.some((_,i)=>!valid[i][i]))throw Error("Expected a complete zero-waste seed");
   const index=new Map(slots.map((p,i)=>[p,i]));
@@ -423,6 +430,7 @@ export async function receiverValues(snapshot,plan,board,alive){
         offsets.set(key,Math.max(offsets.get(key)||0,factor));
       }
     }
+    for(const [r,c,scale] of board.reach?.get(u.id)||[])offsets.set(r*16+c,Math.max(offsets.get(r*16+c)||0,scale));
     return {u,stats,raw,p,rate,offsets};
   });
   const totalPower=info.reduce((s,x)=>s+power(x.raw),0)||1;
@@ -656,7 +664,7 @@ export function tidyBoosts(plan,board,units,keep){
 // The final round looks at the places that feed the carries, directly or through one other
 // character, and picks who could do better there. Only swaps without wasted targets count.
 export function finalSwaps(plan,board,units,dps,keep,{limit=600,perPlace=16}={}){
-  const {slots,ids,valid,links}=geometry(plan,board.analyse),n=ids.length;
+  const {slots,ids,valid,links}=geometry(plan,board.analyse,board.reach),n=ids.length;
   const at=new Map(slots.map((p,j)=>[p,j])),all=ids.map((_,i)=>i);
   const strongest=all.slice().sort((a,b)=>(dps?.get(ids[b])||0)-(dps?.get(ids[a])||0)).slice(0,2);
   const weight=new Map([...all.filter(i=>keep.includes(ids[i])),...strongest].map(i=>[i,1]));
@@ -665,7 +673,10 @@ export function finalSwaps(plan,board,units,dps,keep,{limit=600,perPlace=16}={})
   for(const w of [.5,.25]){
     const next=all.filter(j=>!weight.has(j)&&links[j][j].some(p=>ring.has(at.get(p))));
     for(const j of next)weight.set(j,w);
-    places.push(...next);ring=new Set(next);
+    places.push(...next);
+    // Also the places right next to the carries where nobody helps them yet.
+    if(w===.5)places.push(...all.filter(j=>!weight.has(j)&&[...fixed].some(f=>Math.abs(Math.floor(slots[j]/5)-Math.floor(slots[f]/5))<2&&Math.abs(slots[j]%5-slots[f]%5)<2)));
+    ring=new Set(next);
   }
   // How much character i would bring from place j to those who matter.
   const worth=(i,j)=>links[i][j].reduce((sum,p)=>{
@@ -781,7 +792,7 @@ async function finalRound(from,board,units,measure,baseline,keep,{budget=45000,l
 // Puts the carry in the middle and picks, place by place, whoever makes her strongest in a simulated
 // battle. Only this small group fights, so every try takes a few milliseconds.
 async function buildAround(board,snapshot,plan,carry,alive,budget=60000){
-  const {slots,ids,valid,links}=geometry(plan,board.analyse),at=new Map(slots.map((p,j)=>[p,j])),started=performance.now();
+  const {slots,ids,valid,links}=geometry(plan,board.analyse,board.reach),at=new Map(slots.map((p,j)=>[p,j])),started=performance.now();
   const me=ids.indexOf(carry),middle=Math.floor(slots.length/10)*5+2;
   const home=slots.filter(p=>valid[me][at.get(p)]).sort((a,b)=>Math.abs(a-middle)-Math.abs(b-middle))[0];
   if(home===undefined)return new Map();
@@ -853,7 +864,8 @@ export async function search(board,plan,alive){
   const pool=snapshot?await board.startPool(snapshot,plan).catch(()=>null):null;
   // Cancel stops the battles right away.
   const watch=pool&&setInterval(()=>{if(!alive())pool.close()},200);
-  try{return await searchAll({...board,pool,...snapshot?{snapshot:()=>snapshot}:{}},plan,alive)}
+  const signatureReach=board.loadReach?await board.loadReach().then(x=>x.signatureReach,()=>null):null;
+  try{return await searchAll({...board,signatureReach,pool,...snapshot?{snapshot:()=>snapshot}:{}},plan,alive)}
   finally{if(pool){clearInterval(watch);pool.close()}}
 }
 
@@ -881,6 +893,14 @@ async function searchPlan(board,plan,alive){
   let focus=board.focus;
   if(board.mode==="Dual Carry"&&board.secondary&&(!snapshot.state.units[board.secondary]||focus===board.secondary))throw Error("Choose two different carries");
   board.progress("Evaluating buffs per recipient");
+  if(board.signatureReach&&!board.reach){
+    const reach=new Map();
+    for(const u of source)try{
+      const places=[...board.signatureReach(u)].map(([key,scale])=>[...key.split(",").map(Number),scale]);
+      if(places.length)reach.set(u.id,places);
+    }catch{}
+    board={...board,reach};
+  }
   board={...board,linkValue:board.linkValue||await receiverValues(snapshot,start,board,alive)};
   const measurements=new Map();
   const measured=requiresProbe(board.mode);

@@ -18,6 +18,7 @@ function unpack(tree,folder){
 unpack(JSON.parse(read(16,sizes.readInt32LE(12))).files.src.files.renderer,join(root,"src/renderer"));
 writeFileSync(join(root,"package.json"),'{"type":"module"}');
 copyFileSync(join(dirname(fileURLToPath(import.meta.url)),"../mod/pin-plan.mjs"),join(root,"src/renderer/ui/pin-plan.mjs"));
+copyFileSync(join(dirname(fileURLToPath(import.meta.url)),"../mod/signature-reach.mjs"),join(root,"src/renderer/ui/signature-reach.mjs"));
 const load=k=>import(pathToFileURL(join(root,"src/renderer",k)));
 const {normalizePinboardState,placePin,pinUnitBonuses,boardPins,kindCapacity}=await load("systems/pinboard.js");
 const {allocate,validPlan,inventoryKey,placesKey,layoutKey}=await load("ui/pin-plan.mjs");
@@ -71,3 +72,16 @@ console.log("PASS six board caps, stickers, locked boards, inventory, round trip
  assert.equal(layoutKey(again.plan),layoutKey(a.plan),"The best board stays as it is");
 }
 console.log("PASS pin builder: never worse, indirect helpers and an unchanged best board");
+{
+ // Signature jewels that reach further than the arrows, played with the game's own rules.
+ const {signatureReach}=await load("ui/signature-reach.mjs"),{getEquipmentModifiers,generateEquipment}=await load("systems/equipment.js");
+ const wear=(id,trait)=>{
+  const unit={id,trait,rare:Number(id[4])},item={...generateEquipment({nextId:1},unit,"jewel",{quality:6,signature:true,random:()=>.5,now:0}),instanceId:"j"};
+  return {...unit,equipmentCombat:getEquipmentModifiers({byUnit:{[id]:{items:[item],equipped:{jewel:"j"}}}},id)};
+ };
+ const septi=signatureReach(wear("rare3-rare3_32",{type:"speed_mult",target:"down down_left",value:1.4,duration:15}));
+ assert.ok(septi.get("1,1")>5,"Six times as strong down right");assert.ok(Math.abs(septi.get("1,0")-1)<.01);
+ assert.equal(signatureReach({id:"x",trait:{type:"speed_mult",target:"down",value:2},equipmentCombat:{}}).size,0,"No signature, nothing extra");
+ assert.deepEqual([...signatureReach(wear("rare3-rare3_32",{type:"speed_mult",target:"down down_left",value:1.4,duration:15}))],[...septi],"The same answer every time");
+ console.log("PASS signature reach: extra places, their strength, none without a signature and steady");
+}
