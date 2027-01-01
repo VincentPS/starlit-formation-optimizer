@@ -39,7 +39,7 @@ export function newer(found,current){
 
 // Asks GitHub now and then whether there is a newer version, while the game keeps running.
 // Nothing about the player or the save is sent, and installing is left to the launcher.
-export async function watch(current,{automatic=true,wait=pause,ask=url=>fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"}),tell=note,first=5*60000,every=60*60000,times=Infinity}={}){
+export async function watch(current,{automatic=true,wait=pause,ask=url=>fetch(url,{credentials:"omit",referrerPolicy:"no-referrer",cache:"no-store"}),tell=note,first=5*60000,every=15*60000,times=Infinity}={}){
  let told="";
  for(let i=0;i<times;i++){
    await wait(i?every:first);

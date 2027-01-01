@@ -10,7 +10,7 @@ async function run(answers,options={}){
 {
  const r=await run([release("v1.4.3"),new Error("offline"),{ok:false},release("v1.4.4","notes.txt"),release("v1.4.4"),release("v1.4.4"),release("v1.4.5")]);
  assert.deepEqual(r.told.map(x=>x[0]),["Starlit QoL Toolkit 1.4.4 is available","Starlit QoL Toolkit 1.4.5 is available"],"Every version once, and only when it can be downloaded");
- assert.equal(r.told[0][1],"Restart the game to install it · Click to close");assert.deepEqual(r.waits.slice(0,2),[300000,3600000]);
+ assert.equal(r.told[0][1],"Restart the game to install it · Click to close");assert.deepEqual(r.waits.slice(0,2),[300000,900000]);
  assert.ok(r.urls.every(u=>u==="https://api.github.com/repos/VincentPS/starlit-formation-optimizer/releases/latest"));
 }
 assert.match((await run([release("v1.4.4")],{automatic:false})).told[0][1],/^Automatic updates are off/);
@@ -31,4 +31,4 @@ assert.match((await run([release("v1.4.4")],{automatic:false})).told[0][1],/^Aut
  const seen=[];await watch("1.4.3",{times:1,wait:soon,ask:async()=>release("v1.4.4"),tell:async(...x)=>{seen.push(x[2].stay);return true}});
  assert.deepEqual(seen,[null]);delete globalThis.document;
 }
-console.log("PASS update note: newer versions, once each, hourly, offline, unfinished releases and updates switched off");
+console.log("PASS update note: newer versions, once each, every 15 minutes, offline, unfinished releases and updates switched off");

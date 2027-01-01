@@ -20,7 +20,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.6 was checked against game version **1.3.1**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.7 was checked against game version **1.3.1**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -48,7 +48,7 @@ The badges at the top show the latest game version and the version this mod was 
 From version 1.2.2, the launcher updates itself. It looks for a new version on GitHub when you press Play, installs it and starts the game with it. That takes about two seconds. The game then shows a short note. On a slow connection it installs the update after you close the game.
 
 - The download has to match the checksum on GitHub. Your old version stays in the same folder as `FormationOptimizer.previous.exe`.
-- While the game runs, it looks again every hour. A note at the bottom tells you when there is a newer version, and stays until you click it. It installs when you restart the game.
+- While the game runs, it looks again every 15 minutes. A note at the bottom tells you when there is a newer version, and stays until you click it. It installs when you restart the game.
 - To turn installing off, open the launcher and clear **Automatic updates**. The note still tells you when there is a newer version.
 - GitHub sees your IP address, like any website you visit. The launcher doesn't send your save or anything about you.
 
