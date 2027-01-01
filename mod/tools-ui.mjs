@@ -91,7 +91,7 @@ export function mountTools({host,node,button,faces,busy}){
    if(busy())return;
    const {dialog,body,actions,alive}=open("Upgrade advice","What to invest in");
    const tabs=node(body,"div","sa-row sa-tabs"),result=node(body,"div","");
-   let turn=0;
+   let turn=0,endgame=false;
    const views=[["Next upgrade",next],["Best carries",equal]].map(([text,fn])=>{
      const b=button(tabs,"",text,()=>show(b,fn));return b;
    });
@@ -156,12 +156,18 @@ export function mountTools({host,node,button,faces,busy}){
      node(result,"p","sa-note","Estimates from the game's own simulator, with "+found.tried+" upgrades tried. Gear is an average roll. How long something takes to farm is not counted.");
    }
    async function equal(job){
-     const {rows,zenith}=await rankEqually(job);
+     // Starts with what you can get now. The other list shows strengths that open much later in the game.
+     const {rows,zenith}=await rankEqually({...job,endgame});
      if(!job.alive())return;
      result.replaceChildren();
+     const when=node(result,"div","sa-row sa-tabs");
+     for(const [text,later,title] of [["Now",false,"Zenith only for the rarities that have it open now"],["Endgame",true,"Assuming every character can Zenith"]]){
+       const b=button(when,"",text,()=>{if(endgame!==later){endgame=later;show(views[1],equal)}});
+       b.title=title;b.setAttribute("aria-pressed",String(endgame===later));
+     }
      node(result,"p","sa-note","Who is worth investing in? This compares everyone as if they had the same level and gear, so it doesn't matter who you leveled most.");
      const list=node(result,"div","sa-lines");
-     node(result,"p","sa-note","Damage of each character at level 1, in average Q6 gear with signatures"+(zenith?" and Zenith":"")+", with "+fair.essences.toLocaleString("en")+" of each essence and the buffs of a strong team. Without favorite, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.");
+     node(result,"p","sa-note","Damage of each character at level 1, in average Q6 gear with signatures"+(endgame?", assuming every character can Zenith":zenith.length?", with Zenith for the rarities that have it now ("+["c","uc","r","sr","lr","angel","demon"].filter(t=>zenith.includes(t)).map(t=>({angel:"angels",demon:"demons"})[t]||t.toUpperCase()).join(", ")+")":"")+", with "+fair.essences.toLocaleString("en")+" of each essence and the buffs of a strong team. Without favorite, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.");
      rows.slice(0,50).forEach((x,i)=>row(list,x.id,"#"+(i+1)+" · now Lv "+x.level,(100*x.dps/rows[0].dps).toFixed(x.dps<rows[0].dps/10?1:0)+"%",x.dps/rows[0].dps));
    }
    button(actions,"","Close",()=>dialog.close());

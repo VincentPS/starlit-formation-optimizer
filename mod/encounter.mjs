@@ -5,11 +5,14 @@ export const rarities=["","C","UC","R","SR","LR"];
 // Group 0 is whoever is the collection target in the game at that moment.
 // Characters who only appear as a collection target are never part of a rarity.
 // Group 9 is a filter on top of the rest: whoever already has every collectible is skipped.
+// Once everyone you chose has everything, it goes on with anyone else who still misses something.
 const incomplete=9;
 export const wanted=(ids,groups,u,host={})=>{
- if(groups.has(incomplete)&&!host.missing?.(u.id)?.length)return false;
- if(!ids.size&&groups.size===Number(groups.has(incomplete)))return groups.has(incomplete);
- return ids.has(u.id)||groups.has(Number(u.rare))&&!host.huntOnly?.(u.id)||groups.has(0)&&(host.targets?.()||[]).includes(u.id);
+ const chosen=[...ids,...groups.has(0)?host.targets?.()||[]:[]],misses=id=>!!host.missing?.(id)?.length;
+ const match=chosen.includes(u.id)||groups.has(Number(u.rare))&&!host.huntOnly?.(u.id);
+ if(!groups.has(incomplete))return match;
+ if(!misses(u.id))return false;
+ return match||![...groups].some(g=>rarities[g])&&!chosen.some(misses);
 };
 
 // The same synchronous action as Skip. A match is checked both before and
@@ -262,7 +265,7 @@ export function mountEncounterSearch(host){
    add(lacking,"small","",search?open?open+" characters still miss something":"Everyone has everything":"Not available in this version");
    lacking.setAttribute("aria-pressed",String(groups.has(incomplete)));
    lacking.disabled=!open&&!groups.has(incomplete);
-   lacking.title="Skips every character who already has her star, relic, sacrament, pin, sticker, plate, CD, lamp and both signature items. Works together with everything else you choose.";
+   lacking.title="Skips every character who already has her star, relic, sacrament, pin, sticker, plate, CD, lamp and both signature items. Works together with everything else you choose. Once everyone you chose has everything, it goes on with anyone who still misses something.";
    lacking.onclick=()=>{groups.has(incomplete)?groups.delete(incomplete):groups.add(incomplete);update();groupRow.lastElementChild.focus()};
    const scroll=list.scrollTop;
    list.replaceChildren();

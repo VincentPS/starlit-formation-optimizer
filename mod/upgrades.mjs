@@ -177,9 +177,9 @@ const supportersFor=(element,at)=>[...Object.entries(fair.buffs),["none",0]].map
  trait:type==="none"?null:{type,value,target:"down_2",duration:9999,procChance:1}}));
 
 // Everyone at level 1 with average Q6 gear, the same essences and the same team buffs: no favorite, relics, stars or pins.
-// Once Zenith is open in the game everyone gets it here, so nobody is ahead because of it.
-export async function rankEqually({snapshot,tools,alive=()=>true,progress=()=>{}}){
- const control={sliceMs:12,cancelled:()=>!alive()},{state}=snapshot,rows=[],zenith=tools.isZenithTierOpen(snapshot.game,"c");
+// Zenith opens per rarity, so normally only whoever can get it now has it here. With "endgame" everyone has it.
+export async function rankEqually({snapshot,tools,endgame=false,alive=()=>true,progress=()=>{}}){
+ const control={sliceMs:12,cancelled:()=>!alive()},{state}=snapshot,rows=[],open=new Set();
  const units=[...Object.values(state.units),...Object.values(state.lodgers||{})];
  const n=fair.essences;
  const own=u=>({attack:u.baseAttack+n*essences.attack,speed:u.baseSpeed+n*essences.speed,
@@ -190,7 +190,8 @@ export async function rankEqually({snapshot,tools,alive=()=>true,progress=()=>{}
    progress("Comparing characters",i+1,units.length);
    const items=slots.map(slot=>averageItem(tools,unit,slot));
    const alone={...unit,constellation:1,position:at,host:null,favoriteSeconds:0,trait:unit.trait&&{...unit.trait}};
-   if(zenith)tools.writeZenith(alone);
+   const tier=tools.zenithTier(unit);
+   if(tier&&(endgame||tools.isZenithTierOpen(snapshot.game,tier))&&tools.writeZenith(alone))open.add(tier);
    const team=supportersFor(alone.element,at);
    const byId=await snapshot.estimateDpsByUnit({...state,units:Object.fromEntries([alone,...team].map(u=>[u.id,u])),achievements:null,relics:null,sacraments:null,stars:null,pinboard:null,satellite:null,asterism:null,
      equipment:{byUnit:{[unit.id]:{items,equipped:{weapon:items[0].instanceId,jewel:items[1].instanceId}}}}},
@@ -198,5 +199,5 @@ export async function rankEqually({snapshot,tools,alive=()=>true,progress=()=>{}
    if(!byId||!alive())throw Error("Cancelled");
    rows.push({id:unit.id,level:unit.constellation,dps:byId.get(unit.id)||0});
  }
- return {rows:rows.sort((a,b)=>b.dps-a.dps),zenith};
+ return {rows:rows.sort((a,b)=>b.dps-a.dps),zenith:[...open]};
 }

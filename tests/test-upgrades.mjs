@@ -39,8 +39,11 @@ const plan={cells:["a","b","c","d"],elements:{}},before=JSON.stringify([units,eq
 }
 {
  const closed={...tools,isZenithTierOpen:()=>false},{rows:r,zenith}=await rankEqually({snapshot,tools:closed});
- assert.deepEqual(r.map(x=>x.id),["a","b","d","c"]);assert.equal(r[0].dps,1200400,"Level 1 with two signatures and 3,000 of each essence");assert.equal(zenith,false);assert.equal(r[3].level,999);
- const all=await rankEqually({snapshot,tools});assert.equal(all.zenith,true);assert.equal(all.rows[0].dps,1201200,"Zenith for everyone once it is open");assert.equal(all.rows.length,4,"The supporters are not in the list");
+ assert.deepEqual(r.map(x=>x.id),["a","b","d","c"]);assert.equal(r[0].dps,1200400,"Level 1 with two signatures and 3,000 of each essence");assert.deepEqual(zenith,[]);assert.equal(r[3].level,999);
+ const all=await rankEqually({snapshot,tools});assert.deepEqual(all.zenith,["lr"]);assert.equal(all.rows[0].dps,1201200,"Zenith where it is open");
+ const part=await rankEqually({snapshot,tools:{...tools,zenithTier:u=>u.id==="c"?"c":"lr",isZenithTierOpen:(game,tier)=>tier==="c"}});
+ assert.deepEqual(part.zenith,["c"]);assert.equal(part.rows.find(x=>x.id==="a").dps,1200400,"No Zenith for a rarity that is still closed");
+ const end=await rankEqually({snapshot,tools:{...tools,isZenithTierOpen:()=>false},endgame:true});assert.equal(end.rows[0].dps,1201200,"Endgame: Zenith for everyone");assert.equal(all.rows.length,4,"The supporters are not in the list");
  assert.equal(JSON.stringify([units,equipment]),before);
 }
 {

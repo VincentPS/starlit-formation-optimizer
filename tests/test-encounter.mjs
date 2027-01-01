@@ -135,6 +135,17 @@ console.log("PASS multi-target, third match, limit and repeat");
  a=make([s,l]);a.host.missing=id=>miss[id]||[];a.c.start([],false,false,[4,5,9]);a.tick();assert.equal(a.count,2,"A rarity and still missing something");assert.equal(a.last.phase,"found");
  a=make([]);a.host.missing=()=>[];a.c.start([],true,false,[9]);assert.equal(a.last.phase,"unavailable","Everyone has everything");
  assert.equal(wanted(new Set(),new Set(),l,{}),false,"Nothing chosen is not everyone");
+ {
+  // A collection target who just got her last item: skip her and go on, instead of stopping the search.
+  const left={c1:["lamp"],l:["star"],s:[]};
+  a=make([l,c1,s,l]);const others=a.host.pool();a.host.pool=()=>[...others,c1];a.host.targets=()=>["c1"];a.host.missing=id=>left[id]||[];a.c.start([],true,false,[0,9]);a.tick();
+  assert.equal(a.last.phase,"fighting");const before=a.count;
+  left.c1=[];a.tick();assert.ok(a.count>before,"Skipped as soon as she has everything");assert.notEqual(a.last.phase,"unavailable");assert.equal(a.c.active,true);
+  const is=(ids,rares,u)=>wanted(new Set(ids),new Set(rares),u,a.host);
+  assert.equal(is([],[0,9],c1),false);assert.equal(is([],[0,9],l),true,"Anyone else who misses something");assert.equal(is(["c1"],[9],l),true);assert.equal(is(["c1"],[9],s),false);
+  left.c1=["lamp"];assert.equal(is(["c1"],[9],l),false,"First whoever you chose");
+  left.c1=[];assert.equal(is([],[4,9],l),false,"Only the chosen rarity");
+ }
  a=make([]);a.c.start([],true,false,[2]);assert.equal(a.last.phase,"unavailable");assert.equal(a.count,0);
 }
 console.log("PASS search by rarity, with characters, Repeat and Reel");

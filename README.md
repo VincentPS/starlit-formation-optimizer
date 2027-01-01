@@ -20,7 +20,7 @@ It does two things:
 
 ## Before you start
 
-- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.5 was checked against game version **1.3.1**.
+- You need 64-bit Windows 10 or 11 and the game installed through Steam. The launcher uses .NET Framework 4.8, which recent versions of Windows already have. Version 1.4.6 was checked against game version **1.3.1**.
 - Keep about **1 GB** free on the drive with `%LOCALAPPDATA%`. The mod uses about 350 MB. [Here's how it works](docs/ARCHITECTURE.md).
 - Back up your save. Close the game, press **Win + R** and open `%APPDATA%`. Copy the folder called `idle-encyclopedia-game`, `starlit-archive-idle-collector` or `Starlit Archive - Idle Collector` to a safe place. If you have more than one, copy them all.
 - The launcher isn't signed, so Windows may show "Windows protected your PC" the first time. If you downloaded it from this page, click **More info > Run anyway**. You can also [check the download or build it yourself](docs/BUILD.md).
@@ -113,7 +113,7 @@ Not sure who to invest in next? Open **Formation** and click **Upgrade advice**.
 <img src="docs/images/advice.webp" width="560" alt="Upgrade advice window with the best upgrade at the top and a list of others below">
 
 - **Next upgrade** tries upgrades on your most important characters and shows how much DPS each one adds to your team: levels, a signature item, Q7 and Zenith Dew. Levels all cost the same mana, so you can compare them. It doesn't count how long something takes to farm. For Zenith Dew it looks at your whole formation, also in a place next to your strongest character, because a weak character can become a great buffer.
-- **Best carries** compares everyone as if they had the same level and gear, so you see who is worth investing in and not who you leveled most. Everyone is at level 1 in average Q6 gear with signatures (and Zenith, once you have unlocked it), with 3,000 of each essence and the buffs of a strong team, but without favorite, relics, stars and pins. Characters who mainly buff others score low here, but can still be great for your team.
+- **Best carries** compares everyone as if they had the same level and gear, so you see who is worth investing in and not who you leveled most. Everyone is at level 1 in average Q6 gear with signatures (and Zenith, for the rarities that have it now), with 3,000 of each essence and the buffs of a strong team, but without favorite, relics, stars and pins. **Now** only counts Zenith for the rarities that have it open. **Endgame** shows the list with Zenith for everyone, which gives away who becomes strong later. Characters who mainly buff others score low here, but can still be great for your team.
 
 It only calculates and never changes anything. The numbers are estimates from the game's own simulator.
 
@@ -169,7 +169,7 @@ Looking for certain characters to fight, or for a Lucky Reel match? The search s
 1. Open the picker and choose who to look for. You can combine everything, and also pick up to three characters from the list. Click **Done**.
 2. **Rarities** find any character of that rarity, which is handy for Zenith Dew.
 3. **Collection targets** finds whoever is your collection target in the game, also after you change them.
-4. **Missing items** skips every character who already has everything: star, relic, sacrament, pin, sticker, plate, CD, lamp and both signature items.
+4. **Missing items** skips every character who already has everything: star, relic, sacrament, pin, sticker, plate, CD, lamp and both signature items. Once everyone you chose yourself has everything, the search goes on with anyone who still misses something.
 5. Click **Search**. It stops at the first one it finds. Click **Stop** to end it earlier.
 6. Turn on **Repeat** to search again after each battle.
 7. Turn on **Reel** to skip every battle without a Lucky Reel match. It starts right away and keeps going until you turn it off, so you don't need Search or Repeat. It waits for the first two symbols and skips when they aren't a pair. With chosen opponents, it only plays battles that have both the opponent and a match, which can take a while. Clear your choice to look for any match. It also works during FEVER: skipping doesn't use up a round, but FEVER takes longer.
